@@ -1,0 +1,192 @@
+===================================================================
+   SAAS MANAGER CLI - MAPA DE INTERFACES E ARQUITETURA (BLUEPRINT)
+===================================================================
+
+Este documento contém o mapeamento completo de telas, fluxos e integrações
+para a expansão da CLI SaaS Manager, mantendo a identidade visual minimalista
+e profissional baseada em tabelas ASCII e Unicode.
+
+-------------------------------------------------------------------
+1. MENU PRINCIPAL (HUB DE ENGENHARIA E NEGÓCIOS)
+-------------------------------------------------------------------
+Esta é a tela inicial após a autenticação. Ela serve como um roteador central
+para separar métricas corporativas, código-fonte e infraestrutura.
+
++-----------------------------------------------------------------+
+|  ███████╗ █████╗  █████╗ ███████╗   ███╗   ███╗ ██████╗  ██████╗|
+|  ██╔════╝██╔══██╗██╔══██╗██╔════╝   ████╗ ████║██╔════╝ ██╔════╝|
+|  ███████╗███████║███████║███████╗   ██╔████╔██║██║  ███╗██║     |
+|  ╚════██║██╔══██║██╔══██║╚════██║   ██║╚██╔╝██║██║   ██║██║     |
+|  ███████║██║  ██║██║  ██║███████║   ██║ ╚═╝ ██║╚██████╔╝╚██████╗|
+|  ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝   ╚═╝     ╚═╝ ╚═════╝  ╚═════╝|
+|                                                                 |
+|  SaaS Manager CLI  ·  gerencie todo o seu ecossistema           |
++-----------------------------------------------------------------+
+|                                                                 |
+|  👋 Olá, Desenvolvedor                                          |
+|  -------------------------------------------------------------  |
+|  [1] 📊 Dashboard Global (Métricas Consolidadas)                |
+|  [2] 📦 Meus Produtos     (SaaS, Repositórios & Código)         |
+|  [3] ☁️  Infraestrutura   (VPS, Containers Docker & Backups)     |
+|  [4] ⚙️  Configurações    (Integrações, Tokens e Chaves API)     |
+|  [0] 🚪 Sair                                                    |
+|                                                                 |
++-----------------------------------------------------------------+
+
+
+-------------------------------------------------------------------
+2. SUBMENU: DASHBOARD GLOBAL [OPÇÃO 1]
+-------------------------------------------------------------------
+Mostra a saúde financeira consolidada de todos os produtos ativos que possuem
+integração com gateways de pagamento (Stripe / Hotmart / Pagar.me).
+
++-----------------------------------------------------------------+
+| 📊 DASHBOARD GLOBAL DA OPERAÇÃO                                 |
++-----------------------------------------------------------------+
+|                                                                 |
+|  [ FINANCEIRO CONSOLIDADO ]                                     |
+|  · MRR Global:  $4,250.00          · ARR Global:  $51,000.00    |
+|  · LTV Médio:   $180.00            · Churn Rate:  2.4%          |
+|                                                                 |
+|  [ FATURAMENTO DO MÊS ATUAL ]                                   |
+|  ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 100% da Meta ($5,000.00)       |
+|                                                                 |
+|  [ ALERTAS / STATUS RÁPIDO ]                                    |
+|  ⚠️  SSL do produto 'CommitForge' expira em 5 dias.               |
+|  ✅ Todos os backups semanais concluídos com sucesso.           |
+|                                                                 |
+|  -------------------------------------------------------------  |
+|  [0] Voltar ao Menu Principal                                   |
+|                                                                 |
++-----------------------------------------------------------------+
+
+
+-------------------------------------------------------------------
+3. SUBMENU: MEUS PRODUTOS [OPÇÃO 2]
+-------------------------------------------------------------------
+Lista todos os ecossistemas cadastrados. A CLI deve cruzar dados de configurações
+locais com a API do GitHub para exibir o status e informações de estrelas/privacidade.
+
++-----------------------------------------------------------------+
+| 📦 MEUS PRODUTOS E REPOSITÓRIOS                                 |
++-----------------------------------------------------------------+
+|                                                                 |
+|  Selecione um item para ver detalhes, gerenciar tarefas ou .env:|
+|                                                                 |
+|  [1] 🟢 [SaaS]  SaaS-Template-Premium   ($1,200 MRR | Active)   |
+|  [2] 🟢 [SaaS]  DocuSign-Clone-App      ($3,050 MRR | Active)   |
+|  [3] 🟡 [SaaS]  Analytics-Plugin-Beta   ($0 MRR     | Staging)  |
+|  [4] 🐙 [Repo]  CommitForge             (Public     | 142 ⭐)   |
+|  [5] 🐙 [Repo]  microservice-auth-core  (Private    | Main)     |
+|                                                                 |
+|  -------------------------------------------------------------  |
+|  [A] Add Novo Produto             [R] Atualizar Lista           |
+|  [0] Voltar ao Menu Principal                                   |
+|                                                                 |
++-----------------------------------------------------------------+
+
+
+-------------------------------------------------------------------
+4. TELA DETALHADA: VISÃO DO SAAS SELECIONADO [OPÇÃO 2 -> SELEÇÃO]
+-------------------------------------------------------------------
+Exibida quando o usuário seleciona um SaaS específico (ex: Opção 1). Concentra
+as métricas de API de múltiplos microsserviços (Stripe, Supabase, Github, SEO).
+
++-----------------------------------------------------------------+
+| 🟢 DETALHES DO SAAS: SaaS-Template-Premium                       |
++-----------------------------------------------------------------+
+|  Status Geral: ONLINE | SSL: Ativo | Último Deploy: Há 2 dias    |
+|-----------------------------------------------------------------|
+|                                                                 |
+|  [ 💳 STRIPE METRICS ]                                          |
+|  · MRR: $1,200.00     · ARR: $14,400.00    · Assinantes: 48     |
+|  · Churn: 1.8%        · LTV: $250.00       · Reembolsos: 0 (mês)|
+|                                                                 |
+|  [ 🗄️ SUPABASE / BANCO DE DADOS ]                                |
+|  · CPU DB: 12%        · Tamanho DB: 184 MB · Conexões Ativas: 14 |
+|  · Cadastros Hoje: +7 usuários             · Status API: Healthy|
+|                                                                 |
+|  [ 🛡️ SEGURANÇA & MARKETING / SEO ]                             |
+|  · SEO Score: 94/100  · Vulnerabilidades: 0 pendentes           |
+|  · Links Quebrados: 0 · Lighthouse Performance: 89%             |
+|                                                                 |
+|  [ 📝 QUADRO DE TAREFAS ATUAIS (TODO) ]                        |
+|  [ ] Fix: Bug na rota de webhooks da Stripe                     |
+|  [ ] Feature: Adicionar suporte a Dark Mode no painel           |
+|  [X] Refactor: Otimização das queries de paginação              |
+|                                                                 |
+|  -------------------------------------------------------------  |
+|  [1] 🔑 Ver Variáveis de Ambiente (.env)                        |
+|  [2] 📦 Baixar Código-Fonte / Clonar Localmente                 |
+|  [3] 🖥️  Abrir Diretório no VS Code                             |
+|  [4] 📜 Ver Logs de Erro em Tempo Real (Tail)                   |
+|  [5] ✏️  Gerenciar Tarefas (Adicionar/Concluir TODO)            |
+|  [0] Voltar para a Lista de Produtos                            |
+|                                                                 |
++-----------------------------------------------------------------+
+
+
+-------------------------------------------------------------------
+5. SUBMENU: INFRAESTRUTURA, VPS E BACKUPS [OPÇÃO 3]
+-------------------------------------------------------------------
+Responsável pelas operações de engenharia de servidores. Permite interagir de
+forma direta com servidores remotos via SSH ou APIs de nuvem.
+
++-----------------------------------------------------------------+
+| ☁️  INFRAESTRUTURA, VPS E SISTEMAS DE SEGURANÇA                 |
++-----------------------------------------------------------------+
+|                                                                 |
+|  [ SERVIDORES ATIVOS (VPS) ]                                    |
+|  [1] 🖥️  vps-production-01 (Ubuntu 22.04 | IP: 192.168.1.50)    |
+|      ↳ CPU: [■■■░░░░░░░] 30% | RAM: 2.4GB / 8GB | Disk: 45%     |
+|  [2] 🖥️  vps-staging-core  (Ubuntu 22.04 | IP: 192.168.1.51)    |
+|      ↳ CPU: [■░░░░░░░░░] 10% | RAM: 1.1GB / 4GB | Disk: 22%     |
+|                                                                 |
+|  [ ROTINAS DE BACKUP DE SEGURANÇA ]                             |
+|  [3] 💾 Executar Backup Manual do Banco de Dados (Supabase/Postgres) |
+|  [4] 🔄 Sincronizar Backups Atuais com a Nuvem (AWS S3 / R2)    |
+|  [5] 📜 Verificar Logs Gerais de Backups e Integridade          |
+|                                                                 |
+|  [ GERENCIAMENTO DE CONTAINERS DOCKER ]                          |
+|  [6] 🐳 Listar todos os Containers Ativos                       |
+|  [7] ♻️  Reiniciar Container Específico                         |
+|                                                                 |
+|  -------------------------------------------------------------  |
+|  [0] Voltar ao Menu Principal                                   |
+|                                                                 |
++-----------------------------------------------------------------+
+
+
+-------------------------------------------------------------------
+6. INTEGRAÇÕES TÉCNICAS RECOMENDADAS PARA CADA FEATURE
+-------------------------------------------------------------------
+Para fazer os menus acima funcionarem com dados reais, utilize as seguintes
+bibliotecas e APIs no core da CLI:
+
+A. Finanças (MRR, ARR, Churn, LTV):
+   - API Utilizada: Stripe API v3 (Endpoints /v1/subscriptions e /v1/customers).
+   - Como calcular: 
+     * MRR: Soma do 'plan.amount' multiplicado por 'quantity' de todas as inscrições com status='active'.
+     * ARR: MRR * 12.
+     * Churn Rate: (Assinaturas canceladas no mês / Total de assinaturas no início do mês) * 100.
+
+B. Repositórios e Códigos (GitHub):
+   - API Utilizada: GitHub REST API ou GraphQL API (@octokit/core).
+   - Operações: Usar autenticação via Personal Access Token (PAT) para listar repositórios privados,
+     clonar projetos diretamente executando comandos de sistema (`git clone`) e buscar estrelas.
+
+C. Variáveis de Ambiente (.env) e Segurança:
+   - Abordagem Recomendada: Armazenar criptografado localmente no arquivo de configuração da CLI 
+     (~/.config/saas-manager/config.json) usando criptografia AES-256. 
+     Se usar Vercel/Railway, utilizar as respectivas CLIs oficiais como subprocesso ou consumir 
+     as APIs de variáveis de ambiente deles.
+
+D. VPS e Monitoramento (CPU, RAM, Docker):
+   - Abordagem 1 (Sem agente): A CLI conecta via SSH utilizando chaves privadas (módulos como 'ssh2' 
+     no Node.js ou 'crypto/ssh' em Go) e executa comandos como `top -b -n1`, `df -h`, e `docker ps`.
+   - Abordagem 2 (Com agente): Instalar um pequeno script open-source (como o Netdata ou um script customizado)
+     nas VPS que exponha um endpoint HTTP protegido por token para a sua CLI consumir.
+
+===================================================================
+FIM DO BLUEPRINT - DESENVOLVIDO PARA SAAS MANAGER CLI
+===================================================================

@@ -1,0 +1,135 @@
+"use client";
+
+import { useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
+
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { createClient } from "@/lib/supabase/client";
+import { isAdminEmail, hasValidProof } from "@/lib/tfa";
+
+const formSchema = z.object({
+  email: z.string().email({ message: "Informe um e-mail válido." }),
+  password: z.string().min(6, { message: "A senha deve ter pelo menos 6 caracteres." }),
+  remember: z.boolean().optional(),
+});
+
+export function LoginForm() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+      remember: false,
+    },
+  });
+
+  const signInWithGoogle = async () => {
+    setLoading(true);
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback?next=/dashboard/default` } });
+    if (error) { toast.error("Não foi possível conectar com o Google."); setLoading(false); }
+  };
+
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      });
+      if (error) {
+        toast.error("Não foi possível entrar", { description: "E-mail ou senha inválidos." });
+        return;
+      }
+      toast.success("Bem-vindo de volta!");
+      if (isAdminEmail(data.email) && !hasValidProof()) { router.push("/2fa?redirect=" + encodeURIComponent("/dashboard/default")); return; }
+      router.push("/dashboard/default");
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <button type="button" onClick={signInWithGoogle} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-md border bg-background py-2.5 text-sm font-medium transition hover:bg-accent disabled:opacity-60">
+        <svg viewBox="0 0 24 24" className="size-[18px]"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38Z"/></svg>
+        Continuar com Google
+      </button>
+      <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /> ou com e-mail <span className="h-px flex-1 bg-border" /></div>
+      <FieldGroup className="gap-4">
+        <Controller
+          control={form.control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="login-email">E-mail</FieldLabel>
+              <Input
+                {...field}
+                id="login-email"
+                type="email"
+                placeholder="you@example.com"
+                autoComplete="email"
+                aria-invalid={fieldState.invalid}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="login-password">Senha</FieldLabel>
+              <Input
+                {...field}
+                id="login-password"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="current-password"
+                aria-invalid={fieldState.invalid}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="remember"
+          render={({ field, fieldState }) => (
+            <Field orientation="horizontal" data-invalid={fieldState.invalid}>
+              <Checkbox
+                id="login-remember"
+                name={field.name}
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                aria-invalid={fieldState.invalid}
+              />
+              <FieldContent>
+                <FieldLabel htmlFor="login-remember" className="font-normal">
+                  Manter conectado por 30 dias
+                </FieldLabel>
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </FieldContent>
+            </Field>
+          )}
+        />
+      </FieldGroup>
+      <Button className="w-full" type="submit" disabled={loading}>
+        {loading ? "Entrando…" : "Entrar"}
+      </Button>
+    </form>
+  );
+}

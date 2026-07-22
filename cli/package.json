@@ -1,0 +1,16 @@
+{
+  "name": "saas-cli",
+  "version": "1.0.0",
+  "description": "CLI 'saas' — gerencie todo o seu ecossistema de SaaS pelo terminal (login, dados, código-fonte, métricas, gestão).",
+  "type": "module",
+  "bin": {
+    "saas": "./saas.mjs"
+  },
+  "scripts": {
+    "start": "node saas.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

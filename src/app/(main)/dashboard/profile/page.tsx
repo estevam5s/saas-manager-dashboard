@@ -1,0 +1,27 @@
+import { redirect } from "next/navigation";
+
+import { getCurrentPlan } from "@/lib/plan";
+import { createClient } from "@/lib/supabase/server";
+
+import { ProfileForm } from "./_components/profile-form";
+import { SecurityCard } from "./_components/security-card";
+
+export default async function Page() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/v1/login");
+
+  const [{ data: profile }, plan] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    getCurrentPlan(),
+  ]);
+
+  return (
+    <div className="@container/main flex flex-col gap-4 md:gap-6">
+      <ProfileForm profile={profile ?? { id: user.id, email: user.email }} />
+      <SecurityCard planSlug={plan.slug} isAdmin={plan.isAdmin} />
+    </div>
+  );
+}

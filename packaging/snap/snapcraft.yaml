@@ -1,0 +1,18 @@
+name: saas-manager
+version: '2.0.0'
+summary: SaaS Manager CLI
+description: Gerencie todo o seu ecossistema de SaaS pelo terminal.
+confinement: classic
+base: core22
+apps:
+  saas:
+    command: bin/saas
+parts:
+  saas:
+    plugin: nil
+    build-packages: [curl]
+    override-build: |
+      mkdir -p $SNAPCRAFT_PART_INSTALL/bin
+      curl -fsSL https://saas-manager-three.vercel.app/cli/saas.mjs -o $SNAPCRAFT_PART_INSTALL/bin/saas.mjs
+      printf '#!/bin/sh\nexec node $SNAP/bin/saas.mjs "$@"\n' > $SNAPCRAFT_PART_INSTALL/bin/saas
+      chmod +x $SNAPCRAFT_PART_INSTALL/bin/saas

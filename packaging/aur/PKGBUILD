@@ -1,0 +1,17 @@
+# Maintainer: estevam5s
+pkgname=saas-manager-cli
+pkgver=2.0.0
+pkgrel=1
+pkgdesc="SaaS Manager CLI — gerencie seus SaaS pelo terminal"
+arch=('any')
+url="https://saas-manager-three.vercel.app"
+license=('MIT')
+depends=('nodejs')
+source=("saas.mjs::https://saas-manager-three.vercel.app/cli/saas.mjs")
+sha256sums=('SKIP')
+package() {
+  install -Dm644 "$srcdir/saas.mjs" "$pkgdir/usr/lib/saas-manager/saas.mjs"
+  install -dm755 "$pkgdir/usr/bin"
+  printf '#!/bin/sh\nexec node /usr/lib/saas-manager/saas.mjs "$@"\n' > "$pkgdir/usr/bin/saas"
+  chmod +x "$pkgdir/usr/bin/saas"
+}
