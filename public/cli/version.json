@@ -1,0 +1,10 @@
+{
+  "name": "saas-manager-cli",
+  "bin": "saas",
+  "version": "3.0.0",
+  "engine": "node>=18",
+  "download": "/cli/saas.mjs",
+  "install_sh": "/cli/install.sh",
+  "install_ps1": "/cli/install.ps1",
+  "repo": "https://saas-manager-three.vercel.app"
+}

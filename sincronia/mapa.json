@@ -1,0 +1,208 @@
+{
+  "ordem": [
+    "Tempero PDV",
+    "PyTrack",
+    "SaaS com Claude",
+    "Kivora",
+    "Kindel",
+    "Cliste",
+    "Zentrya",
+    "JurisIA",
+    "ConcursoWeb",
+    "GitAnalytica"
+  ],
+  "sistemas": {
+    "AuditSEO": {
+      "slug": "auditseo",
+      "conta": "SEO",
+      "area": "Marketing",
+      "convite": true,
+      "frase": "Nota de 0 a 100 para o SEO do seu site",
+      "descricao": "Rastreia o site inteiro, dá uma nota de 0 a 100 em 20 categorias e aponta links quebrados, problemas de meta tags e Core Web Vitals.",
+      "recursos": ["Rastreamento do site inteiro", "20 categorias de análise", "Links quebrados", "Core Web Vitals"]
+    },
+    "BankFlow": {
+      "slug": "bankflow",
+      "stripe": "extrato-converter",
+      "area": "Finanças",
+      "convite": true,
+      "frase": "Do extrato em PDF à planilha pronta",
+      "descricao": "Lê o extrato em PDF do banco e devolve uma planilha com data, descrição, valor e saldo, em Excel, CSV, OFX ou QIF.",
+      "recursos": [
+        "Leitura de extrato em PDF",
+        "Exporta Excel, CSV, OFX e QIF",
+        "Bancos brasileiros",
+        "Colunas prontas para conciliar"
+      ]
+    },
+    "Cliste": {
+      "slug": "cliste",
+      "stripe": "cliste",
+      "area": "Negócio local",
+      "frase": "A barbearia organizada, da agenda ao caixa",
+      "descricao": "Agenda por barbeiro, clientes, comissões, caixa por forma de pagamento e confirmação pelo WhatsApp.",
+      "recursos": ["Agenda por barbeiro", "Comissões", "Caixa por forma de pagamento", "Confirmação pelo WhatsApp"]
+    },
+    "CommitForge": {
+      "slug": "commitforge",
+      "stripe": "commitforge",
+      "area": "Desenvolvimento",
+      "frase": "O histórico do Git do jeito que você precisa",
+      "descricao": "Plataforma e linha de comando para organizar o histórico do Git: linha do tempo, commits com data escolhida e guardião de qualidade.",
+      "recursos": [
+        "CLI para Mac, Linux e Windows",
+        "Linha do tempo do repositório",
+        "Commits com data escolhida",
+        "GitHub, GitLab e Bitbucket"
+      ]
+    },
+    "ConcursoWeb": {
+      "slug": "concurso",
+      "stripe": "concurso-publico",
+      "area": "Estudo e carreira",
+      "convite": true,
+      "frase": "Estude para o concurso com questões e simulados",
+      "descricao": "Banco de questões, simulados com correção comentada, mentor com IA e plano de estudos por cargo e prazo.",
+      "recursos": [
+        "Banco de questões",
+        "Simulados com correção comentada",
+        "Mentor com IA",
+        "Plano de estudos por cargo e prazo"
+      ]
+    },
+    "Controle de Investimentos": {
+      "slug": "controle-investimentos",
+      "area": "Finanças",
+      "convite": true,
+      "frase": "A carteira inteira em uma tela",
+      "descricao": "Carteira, cotações, proventos, imposto e rebalanceamento em um só lugar. Organiza e calcula, não recomenda investimento.",
+      "recursos": ["Carteira e cotações", "Proventos", "Cálculo de imposto", "Rebalanceamento"]
+    },
+    "FinFlow": {
+      "slug": "finflow",
+      "area": "Finanças",
+      "convite": true,
+      "frase": "O financeiro da empresa sem planilha solta",
+      "descricao": "Contas a pagar e a receber, fluxo de caixa, conciliação de extrato OFX e CSV, resultado e orçamento.",
+      "recursos": ["Contas a pagar e a receber", "Fluxo de caixa", "Conciliação OFX e CSV", "Resultado e orçamento"]
+    },
+    "Finora": {
+      "slug": "financeiro",
+      "stripe": "financial-analytics-saas",
+      "area": "Finanças",
+      "convite": true,
+      "frase": "Para onde vai o seu dinheiro",
+      "descricao": "Finanças pessoais: extrato, cartões, parcelas, contas fixas, orçamento, metas e simulador de renda fixa.",
+      "recursos": ["Importa extrato OFX e CSV", "Cartões e parcelas", "Orçamento e metas", "Simulador de renda fixa"],
+      "sem_preco": true
+    },
+    "FreelancerPro": {
+      "slug": "freelancerpro",
+      "area": "Estudo e carreira",
+      "convite": true,
+      "frase": "Da proposta ao pagamento, para quem trabalha por conta própria",
+      "descricao": "Clientes, propostas com aceite pelo link, contratos assinados, horas, cobrança com Pix e o ganho por hora de cada projeto.",
+      "recursos": ["Propostas com aceite pelo link", "Contratos", "Controle de horas", "Cobrança com Pix"]
+    },
+    "GitAnalytica": {
+      "slug": "gitanalytica",
+      "stripe": "github-analyse",
+      "area": "Desenvolvimento",
+      "frase": "Seu código diz como o time anda",
+      "descricao": "Métricas DORA, nota de qualidade, revisão de código com IA e varredura de vulnerabilidades, lidas dos seus repositórios do GitHub.",
+      "recursos": [
+        "Métricas DORA",
+        "Revisão de código com IA",
+        "Varredura de vulnerabilidades",
+        "Commits, PRs e releases"
+      ]
+    },
+    "JurisIA": {
+      "slug": "jurisia",
+      "stripe": "jurisia",
+      "area": "Jurídico",
+      "frase": "O prazo, a peça e o cliente no mesmo lugar",
+      "descricao": "Organiza processos, prazos, audiências e honorários, busca andamentos no tribunal e ajuda a escrever a petição.",
+      "recursos": [
+        "Processos e prazos",
+        "Editor de peças com assistente",
+        "Portal do cliente",
+        "Honorários e financeiro"
+      ]
+    },
+    "Kindel": {
+      "slug": "kindel",
+      "stripe": "kindle",
+      "area": "Produtividade",
+      "frase": "Seu próximo livro já está no Kindle",
+      "descricao": "Envia EPUB e PDF para o Kindle pelo navegador, com fila, histórico e um nome para cada aparelho.",
+      "recursos": ["Envio de vários arquivos", "Histórico de envios", "Vários aparelhos", "Funciona no celular"],
+      "convite": true
+    },
+    "Kivora": {
+      "slug": "scrum",
+      "stripe": "scrum-master",
+      "area": "Produtividade",
+      "frase": "O quadro onde a sua equipe entrega",
+      "descricao": "Backlog, sprints, quadro Kanban, relatórios e um assistente de IA que lê as tarefas da equipe.",
+      "recursos": ["Quadro Kanban", "Backlog e sprints", "Relatórios de velocidade", "Assistente de IA"]
+    },
+    "LinkedinPro": {
+      "slug": "linkedinpro",
+      "area": "Estudo e carreira",
+      "convite": true,
+      "frase": "Seu perfil com nota e próximos passos",
+      "descricao": "Lê o PDF do perfil, dá uma nota de 0 a 100 com a conta aberta, compara com vagas e ajuda a escrever posts.",
+      "recursos": ["Nota de 0 a 100 explicada", "Comparação com vagas", "Contatos e posts", "Rascunhos com IA"]
+    },
+    "PyTrack": {
+      "slug": "pytrack",
+      "stripe": "pytrack",
+      "area": "Estudo e carreira",
+      "frase": "Aprenda Python com trilha guiada",
+      "descricao": "Trilha de estudos de Python com exercícios práticos e acompanhamento de progresso.",
+      "recursos": ["Trilha de Python", "Exercícios práticos", "Acompanhamento de progresso", "Bot no Telegram"]
+    },
+    "SaaS com Claude": {
+      "slug": "saas-com-claude",
+      "stripe": "documentation-saas-organization",
+      "area": "Desenvolvimento",
+      "frase": "Do rascunho ao SaaS no ar",
+      "descricao": "Guia em dez páginas para construir um SaaS com o Claude Code e um painel para acompanhar os seus sistemas.",
+      "recursos": ["Guia passo a passo", "Painel dos seus sistemas", "Cobrança com a Stripe", "Segurança e publicação"]
+    },
+    "Saastra": {
+      "slug": "saastra",
+      "stripe": "saastra",
+      "area": "Produtividade",
+      "frase": "Todos os seus SaaS em um painel",
+      "descricao": "Reúne sistemas, clientes, assinaturas, planos e receita recorrente. Esta vitrine faz parte dele.",
+      "recursos": ["Painel de receita", "Clientes e assinaturas", "Cofre de variáveis", "Vitrine pública"]
+    },
+    "Tempero PDV": {
+      "slug": "tempero-pdv",
+      "stripe": "tempero-pdv",
+      "area": "Negócio local",
+      "frase": "PDV e gestão para restaurante",
+      "descricao": "Caixa, mesas, comandas, cozinha, delivery e gestão do restaurante em um só sistema.",
+      "recursos": ["Caixa e mesas", "Tela da cozinha", "Aplicativo do garçom", "Gestão e relatórios"]
+    },
+    "ZapFunnel": {
+      "slug": "zapfunnel",
+      "stripe": "crm-whats-pro",
+      "area": "Vendas",
+      "frase": "As conversas do WhatsApp viram um funil",
+      "descricao": "Funil de vendas visual, contatos, caixa de entrada compartilhada, automações e disparos para quem vende pelo WhatsApp.",
+      "recursos": ["Funil visual", "Caixa de entrada compartilhada", "Automações", "Contatos e disparos"]
+    },
+    "Zentrya": {
+      "slug": "zentrya",
+      "stripe": "crm",
+      "area": "Vendas",
+      "convite": true,
+      "frase": "O CRM de quem vende para empresas",
+      "descricao": "Empresas, contatos, reuniões, funil, propostas e relatórios de vendas B2B em um só lugar.",
+      "recursos": ["Empresas e contatos", "Funil de vendas", "Propostas", "Relatórios"]
+    }
+  }
+}

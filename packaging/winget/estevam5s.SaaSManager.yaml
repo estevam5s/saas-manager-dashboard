@@ -1,0 +1,12 @@
+PackageIdentifier: estevam5s.SaaSManager
+PackageVersion: 2.0.0
+PackageName: SaaS Manager CLI
+Publisher: estevam5s
+License: MIT
+ShortDescription: Gerencie todo o seu ecossistema de SaaS pelo terminal.
+Installers:
+  - Architecture: neutral
+    InstallerType: portable
+    InstallerUrl: https://saas-manager-three.vercel.app/cli/saas.mjs
+ManifestType: singleton
+ManifestVersion: 1.6.0

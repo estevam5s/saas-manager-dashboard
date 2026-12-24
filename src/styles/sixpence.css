@@ -1,0 +1,518 @@
+/*
+ * Sistema de design do painel (base: Sixpence, /Volumes/Quantix/dashboard.md).
+ * Vale só quando o painel está na tela: o seletor html:has(.sxp-app) cobre também
+ * menus, diálogos e popovers, que o Radix renderiza fora do layout.
+ *
+ * Metal = cor primária (prata no escuro, grafite no claro).
+ * Quatro cores de dinheiro: entrada (lima), saída (laranja), guardado (azul), extra (amarelo).
+ */
+
+html:has(.sxp-app) {
+  --radius: 1.125rem;
+  --sx-in: #aeec46;
+  --sx-out: #fb6c2b;
+  --sx-saved: #2c6be7;
+  --sx-extra: #f6d653;
+  --sx-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --sx-spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --background: #f3f3f1;
+  --foreground: #141517;
+  --card: #ffffff;
+  --card-foreground: #141517;
+  --popover: #ffffff;
+  --popover-foreground: #141517;
+  --primary: #2a2d33;
+  --primary-foreground: #f4f4f2;
+  --secondary: #eaeae7;
+  --secondary-foreground: #141517;
+  --muted: #ececea;
+  --muted-foreground: #6b6f76;
+  --accent: #ececea;
+  --accent-foreground: #141517;
+  --destructive: #d9461c;
+  --border: rgb(20 21 23 / 0.08);
+  --input: rgb(20 21 23 / 0.16);
+  --ring: #2a2d33;
+  --chart-1: #fb6c2b;
+  --chart-2: #6fae12;
+  --chart-3: #2c6be7;
+  --chart-4: #d9a900;
+  --chart-5: #6b6f76;
+  --sidebar: #ececea;
+  --sidebar-foreground: #141517;
+  --sidebar-primary: #2a2d33;
+  --sidebar-primary-foreground: #f4f4f2;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #141517;
+  --sidebar-border: rgb(20 21 23 / 0.08);
+  --sidebar-ring: #2a2d33;
+
+  --sx-metal-hi: #474b53;
+  --sx-metal-lo: #17191d;
+  --sx-on-metal: #f4f4f2;
+  --sx-edge: rgb(255 255 255 / 0.26);
+  --sx-under: rgb(0 0 0 / 0.5);
+  --sx-shade: rgb(20 21 23 / 0.28);
+  --sx-lift: 0 1px 2px rgb(0 0 0 / 0.05), 0 26px 40px -32px var(--sx-shade);
+  --sx-drop: 0 22px 44px -22px var(--sx-shade), 0 4px 10px -4px rgb(0 0 0 / 0.18);
+  --sx-sheen: rgb(255 255 255 / 0.22);
+}
+
+html.dark:has(.sxp-app) {
+  --background: #0d0e10;
+  --foreground: #ecedef;
+  --card: #15171a;
+  --card-foreground: #ecedef;
+  --popover: #191b1f;
+  --popover-foreground: #ecedef;
+  --primary: #c9ccd1;
+  --primary-foreground: #121316;
+  --secondary: #1f2226;
+  --secondary-foreground: #ecedef;
+  --muted: #1d2024;
+  --muted-foreground: #8b9097;
+  --accent: #23262b;
+  --accent-foreground: #ecedef;
+  --destructive: #ff6a3d;
+  --border: rgb(255 255 255 / 0.07);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #c9ccd1;
+  --chart-1: #fb6c2b;
+  --chart-2: #aeec46;
+  --chart-3: #4f86f0;
+  --chart-4: #f6d653;
+  --chart-5: #8b9097;
+  --sidebar: #101114;
+  --sidebar-foreground: #ecedef;
+  --sidebar-primary: #c9ccd1;
+  --sidebar-primary-foreground: #121316;
+  --sidebar-accent: #1d2024;
+  --sidebar-accent-foreground: #ecedef;
+  --sidebar-border: rgb(255 255 255 / 0.06);
+  --sidebar-ring: #c9ccd1;
+
+  --sx-metal-hi: #e4e6ea;
+  --sx-metal-lo: #9ea2a9;
+  --sx-on-metal: #15171a;
+  --sx-edge: rgb(255 255 255 / 0.85);
+  --sx-under: rgb(0 0 0 / 0.35);
+  --sx-shade: rgb(0 0 0 / 0.7);
+  --sx-sheen: rgb(255 255 255 / 0.55);
+}
+
+/* Garantia: a bolha do Chatwoot não aparece no painel nem no login */
+html[data-sem-chat] .woot-widget-bubble,
+html[data-sem-chat] .woot--bubble-holder,
+html[data-sem-chat] .woot-widget-holder {
+  display: none !important;
+}
+
+/* Grão escovado do metal (mesmo do Sixpence) */
+html:has(.sxp-app) {
+  --sx-brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='400'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.9' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.1 -0.36'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  .sxp-app {
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+  .sxp-app ::selection {
+    background: var(--sx-in);
+    color: #121316;
+  }
+
+  /* ---------- painéis (Card do shadcn) ---------- */
+  .sxp-app [data-slot="card"] {
+    position: relative;
+    border-radius: 22px;
+    --tw-ring-shadow: 0 0 #0000;
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      var(--sx-lift);
+    transition:
+      box-shadow 260ms var(--sx-ease),
+      transform 260ms var(--sx-ease);
+    isolation: isolate;
+  }
+  /* luz que segue o cursor (posição escrita pelo SixpenceFx) */
+  .sxp-app [data-slot="card"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 400ms var(--sx-ease);
+    background: radial-gradient(
+      28rem circle at var(--mx, 50%) var(--my, -20%),
+      color-mix(in oklab, var(--foreground) 6%, transparent),
+      transparent 55%
+    );
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sxp-app [data-slot="card"]:hover {
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklab, var(--foreground) 14%, transparent),
+        var(--sx-drop);
+    }
+    .sxp-app [data-slot="card"]:hover::after {
+      opacity: 1;
+    }
+  }
+  .sxp-app [data-slot="card-title"] {
+    letter-spacing: -0.015em;
+  }
+  /* números grandes ganham o peso "figure" do Sixpence */
+  .sxp-app [data-slot="card-title"].tabular-nums,
+  .sxp-app .sxp-figure {
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- botões ---------- */
+  .sxp-app [data-slot="button"],
+  html:has(.sxp-app) [data-radix-popper-content-wrapper] [data-slot="button"],
+  html:has(.sxp-app) [role="dialog"] [data-slot="button"] {
+    border-radius: 999px;
+    transition:
+      transform 140ms var(--sx-ease),
+      background-color 140ms,
+      box-shadow 140ms,
+      opacity 140ms;
+  }
+  .sxp-app [data-slot="button"]:not(:disabled):active {
+    transform: scale(0.97);
+  }
+  /* botão principal = metal escovado com brilho que acompanha o ponteiro */
+  html:has(.sxp-app) [data-slot="button"][data-variant="default"] {
+    position: relative;
+    overflow: hidden;
+    color: var(--sx-on-metal);
+    background: linear-gradient(180deg, var(--sx-metal-hi), var(--primary) 46%, var(--sx-metal-lo));
+    box-shadow:
+      inset 0 1px 0 var(--sx-edge),
+      inset 0 -1px 0 var(--sx-under),
+      0 8px 16px -10px var(--sx-shade);
+  }
+  html:has(.sxp-app) [data-slot="button"][data-variant="default"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(9rem circle at var(--mx, 30%) var(--my, -40%), var(--sx-sheen), transparent 60%);
+    opacity: 0.8;
+  }
+  html:has(.sxp-app) [data-slot="button"][data-variant="outline"],
+  html:has(.sxp-app) [data-slot="button"][data-variant="secondary"] {
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--border);
+    border-color: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    html:has(.sxp-app) [data-slot="button"][data-variant="outline"]:hover,
+    html:has(.sxp-app) [data-slot="button"][data-variant="secondary"]:hover {
+      background: color-mix(in oklab, var(--card) 88%, var(--foreground));
+      box-shadow: inset 0 0 0 1px var(--input);
+    }
+  }
+
+  /* ---------- campos, seletores e etiquetas ---------- */
+  html:has(.sxp-app) [data-slot="input"],
+  html:has(.sxp-app) [data-slot="textarea"],
+  html:has(.sxp-app) [data-slot="select-trigger"] {
+    border-radius: 12px;
+    background: var(--card);
+    border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--input);
+    transition: box-shadow 160ms var(--sx-ease);
+  }
+  html:has(.sxp-app) [data-slot="input"]:focus-visible,
+  html:has(.sxp-app) [data-slot="textarea"]:focus-visible,
+  html:has(.sxp-app) [data-slot="select-trigger"]:focus-visible {
+    box-shadow:
+      inset 0 0 0 1.5px var(--ring),
+      0 0 0 4px color-mix(in oklab, var(--ring) 14%, transparent);
+  }
+  html:has(.sxp-app) [data-slot="badge"] {
+    border-radius: 999px;
+  }
+
+  /* abas em pílula */
+  html:has(.sxp-app) [data-slot="tabs-list"] {
+    border-radius: 999px;
+    padding: 4px;
+    background: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  html:has(.sxp-app) [data-slot="tabs-trigger"] {
+    border-radius: 999px;
+    transition:
+      color 150ms,
+      background-color 200ms var(--sx-ease),
+      box-shadow 200ms var(--sx-ease);
+  }
+  html:has(.sxp-app) [data-slot="tabs-trigger"][data-state="active"] {
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: none;
+  }
+
+  /* menus, popovers e diálogos */
+  html:has(.sxp-app) [data-slot="dropdown-menu-content"],
+  html:has(.sxp-app) [data-slot="popover-content"],
+  html:has(.sxp-app) [data-slot="select-content"],
+  html:has(.sxp-app) [data-slot="command"] {
+    border-radius: 16px;
+    border-color: transparent;
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      var(--sx-drop);
+  }
+  html:has(.sxp-app) [data-slot="dialog-content"],
+  html:has(.sxp-app) [data-slot="sheet-content"],
+  html:has(.sxp-app) [data-slot="alert-dialog-content"] {
+    border-radius: 24px;
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      var(--sx-drop);
+  }
+
+  /* tabelas: linhas arejadas, cabeçalho discreto */
+  .sxp-app [data-slot="table-head"] {
+    font-size: 0.75rem;
+    font-weight: 560;
+    color: var(--muted-foreground);
+  }
+  .sxp-app [data-slot="table-row"] {
+    transition: background-color 160ms;
+  }
+
+  /* ---------- barra lateral (o "rail" do Sixpence) ---------- */
+  .sxp-app [data-slot="sidebar-inner"] {
+    background: color-mix(in oklab, var(--background) 96%, var(--foreground));
+  }
+  .sxp-app [data-slot="sidebar-menu-button"] {
+    height: 2.5rem;
+    border-radius: 12px;
+    font-weight: 540;
+    transition:
+      background-color 200ms var(--sx-ease),
+      color 150ms,
+      box-shadow 200ms var(--sx-ease),
+      transform 140ms var(--sx-ease);
+  }
+  .sxp-app [data-slot="sidebar-menu-button"][data-active="true"] {
+    background: var(--sidebar-accent);
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      0 6px 16px -12px var(--sx-shade);
+    font-weight: 620;
+  }
+  .sxp-app [data-slot="sidebar-menu-button"]:active {
+    transform: scale(0.98);
+  }
+  .sxp-app [data-slot="sidebar-inset"] {
+    background: var(--background);
+  }
+  .sxp-app [data-slot="sidebar-wrapper"] [data-variant="inset"] ~ [data-slot="sidebar-inset"],
+  .sxp-app [data-slot="sidebar-inset"].peer-data-\[variant\=inset\]\:border {
+    border-radius: 24px;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  /* ---------- entrada de página ---------- */
+  /* Ao trocar de rota, cada bloco sobe de um desfoque, um depois do outro. */
+  .sxp-page > * {
+    animation: sxp-panel-in 520ms var(--sx-spring) backwards;
+  }
+  .sxp-page > *:nth-child(1) {
+    animation-delay: 30ms;
+  }
+  .sxp-page > *:nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .sxp-page > *:nth-child(3) {
+    animation-delay: 130ms;
+  }
+  .sxp-page > *:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .sxp-page > *:nth-child(n + 5) {
+    animation-delay: 230ms;
+  }
+  /* cartões dentro de grades entram em sequência */
+  .sxp-page [data-slot="card"] {
+    animation: sxp-card-in 560ms var(--sx-spring) backwards;
+    animation-delay: calc(120ms + var(--sxp-i, 0) * 45ms);
+  }
+  .sxp-page h1,
+  .sxp-title-in {
+    animation: sxp-title-in 360ms var(--sx-spring) backwards;
+  }
+  /* gráficos: barras crescem, áreas e linhas sobem */
+  .sxp-page .recharts-bar-rectangle {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: sxp-bar-in 700ms cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+    animation-delay: 300ms;
+  }
+  .sxp-page .recharts-area-area,
+  .sxp-page .recharts-line-curve {
+    animation: sxp-fade-up 800ms var(--sx-spring) backwards 260ms;
+  }
+  /* barras de progresso enchem da esquerda */
+  .sxp-page [data-slot="progress-indicator"] {
+    animation: sxp-grow-in 900ms cubic-bezier(0.2, 0.9, 0.2, 1) backwards 320ms;
+    transform-origin: left;
+  }
+  /* uma linha nova pisca em lima uma vez */
+  .sxp-row-new {
+    animation: sxp-row 1100ms var(--sx-spring) backwards;
+  }
+
+  /* faixa de progresso no topo enquanto a rota carrega */
+  .sxp-loadbar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 80;
+    height: 2px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--sx-in), var(--sx-saved), transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    animation: sxp-loadbar 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .sxp-skel {
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      var(--muted) 0%,
+      color-mix(in oklab, var(--muted) 70%, var(--card)) 50%,
+      var(--muted) 100%
+    );
+    background-size: 200% 100%;
+    animation: sxp-shimmer 1.4s linear infinite;
+  }
+
+  /* superfície metálica reutilizável (cartão de saldo, destaques) */
+  .sxp-metal {
+    position: relative;
+    overflow: hidden;
+    color: var(--sx-on-metal);
+    background: linear-gradient(172deg, var(--sx-metal-hi), var(--primary) 44%, var(--sx-metal-lo));
+    box-shadow:
+      inset 0 1px 0 var(--sx-edge),
+      inset 0 -1px 0 var(--sx-under),
+      var(--sx-drop);
+  }
+  .sxp-metal::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: color-mix(in oklab, var(--sx-on-metal) 22%, transparent);
+    -webkit-mask: var(--sx-brush) 0 0 / 1000px 400px;
+    mask: var(--sx-brush) 0 0 / 1000px 400px;
+    opacity: 0.5;
+  }
+  .sxp-metal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(34rem circle at var(--mx, 18%) var(--my, -30%), var(--sx-sheen), transparent 58%);
+  }
+  .sxp-metal > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+@keyframes sxp-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+    filter: blur(6px);
+  }
+}
+@keyframes sxp-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+}
+@keyframes sxp-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(3px);
+  }
+}
+@keyframes sxp-bar-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes sxp-grow-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sxp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes sxp-loadbar {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+@keyframes sxp-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes sxp-row {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px);
+    background-color: color-mix(in oklab, var(--sx-in) 26%, transparent);
+  }
+  35% {
+    opacity: 1;
+    transform: none;
+    background-color: color-mix(in oklab, var(--sx-in) 26%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* Movimento reduzido: as coisas param de se mexer, mas ainda mudam de cor e opacidade. */
+@media (prefers-reduced-motion: reduce) {
+  .sxp-app *,
+  .sxp-app *::before,
+  .sxp-app *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-property: opacity, color, background-color, box-shadow !important;
+    transition-duration: 160ms !important;
+  }
+  .sxp-loadbar {
+    animation: none;
+    background-position: 50% 0;
+  }
+}

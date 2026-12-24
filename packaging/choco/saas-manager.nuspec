@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>saas-manager</id>
+    <version>2.0.0</version>
+    <title>SaaS Manager CLI</title>
+    <authors>estevam5s</authors>
+    <projectUrl>https://saas-manager-three.vercel.app</projectUrl>
+    <description>CLI para gerenciar todo o seu ecossistema de SaaS pelo terminal.</description>
+    <tags>saas cli devops management</tags>
+    <dependencies><dependency id="nodejs" /></dependencies>
+  </metadata>
+  <files><file src="tools\**" target="tools" /></files>
+</package>
