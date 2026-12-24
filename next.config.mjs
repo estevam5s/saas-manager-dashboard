@@ -11,7 +11,6 @@ const nextConfig = {
       { protocol: "https", hostname: "s.wordpress.com" },
       { protocol: "https", hostname: "icons.duckduckgo.com" },
       { protocol: "https", hostname: "www.google.com" },
-      { protocol: "https", hostname: "avatar.iran.liara.run" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
     ],
   },

@@ -1,7 +1,5 @@
 "use client";
 
-import Image from "next/image";
-
 import Badge from "@/landing/components/badge";
 import Card from "@/landing/components/card";
 import Carousel from "@/landing/components/carousel";
@@ -44,7 +42,6 @@ const settings = {
     title: "Dados seguros por padrão",
     content:
       "Estruture permissões, papéis e acessos por equipe para manter informações sensíveis de clientes e receita sob controle.",
-    image: "https://framerusercontent.com/images/6jTglLZFhLYMIuOe7EC0QFeykU.png?scale-down-to=512",
   },
 };
 
@@ -102,14 +99,6 @@ export default function Features1() {
               <h3 className="font-medium text-black text-xl md:text-title">{settings.card_4.title}</h3>
               <p>{settings.card_4.content}</p>
             </div>
-
-            <Image
-              className="mx-auto my-auto w-32"
-              src={settings.card_4.image}
-              alt={settings.card_4.title}
-              width={512}
-              height={512}
-            />
           </Card>
         </SlideEffect>
       </div>

@@ -9,7 +9,6 @@ import Features4 from "@/landing/sections/features-4";
 import Footer from "@/landing/sections/footer";
 import Hero from "@/landing/sections/hero";
 import Pricing from "@/landing/sections/pricing";
-import Testimonials from "@/landing/sections/testimonials";
 
 export default function Home() {
   return (
@@ -21,7 +20,6 @@ export default function Home() {
           <Features2 />
           <Features3 />
           <Features4 />
-          <Testimonials />
           <Pricing />
           <FAQ />
           <CTA />

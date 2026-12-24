@@ -18,7 +18,7 @@ const settings = {
     { name: "início", href: "/" },
     { name: "recursos", href: "#features" },
     { name: "planos", href: "#pricing" },
-    { name: "clientes", href: "#testimonials" },
+    { name: "vitrine", href: "/vitrine" },
     { name: "FAQ", href: "#faq" },
   ],
   cta: {

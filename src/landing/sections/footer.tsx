@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { IconBrandFacebook, IconBrandGithub, IconBrandInstagram, IconBrandYoutube } from "@tabler/icons-react";
+import { IconBrandGithub } from "@tabler/icons-react";
 import { ArrowUp } from "lucide-react";
 
 import Logo from "@/landing/components/logo";
@@ -13,35 +13,27 @@ const columns = [
     links: [
       { title: "Recursos", href: "#features" },
       { title: "Planos", href: "#pricing" },
-      { title: "Depoimentos", href: "#testimonials" },
+      { title: "Vitrine", href: "/vitrine" },
       { title: "FAQ", href: "#faq" },
     ],
   },
   {
     title: "Empresa",
     links: [
-      { title: "Sobre", href: "/" },
-      { title: "Contato", href: "/dashboard/contact" },
-      { title: "Entrar", href: "/auth/v1/login" },
+      { title: "Contato", href: "mailto:contato@estevamsouza.com.br" },
       { title: "Entrar", href: "/auth/v1/login" },
     ],
   },
   {
     title: "Legal",
     links: [
-      { title: "Termos", href: "/" },
-      { title: "Privacidade", href: "/" },
-      { title: "Cookies", href: "/" },
+      { title: "Termos", href: "/termos" },
+      { title: "Privacidade", href: "/privacidade" },
     ],
   },
 ];
 
-const socialMedia = [
-  { title: "Instagram", icon: IconBrandInstagram, href: "https://instagram.com" },
-  { title: "Github", icon: IconBrandGithub, href: "https://github.com/estevam5s" },
-  { title: "Facebook", icon: IconBrandFacebook, href: "https://facebook.com" },
-  { title: "Youtube", icon: IconBrandYoutube, href: "https://youtube.com" },
-];
+const socialMedia = [{ title: "Github", icon: IconBrandGithub, href: "https://github.com/estevam5s" }];
 
 function scrollTop() {
   window.scroll({ top: 0, behavior: "smooth" });
@@ -103,7 +95,6 @@ export default function Footer() {
 
       <div className="flex flex-col items-center justify-between gap-3 border-black/10 border-t pt-6 text-black/50 md:flex-row">
         <p>© {new Date().getFullYear()} Saastra. Todos os direitos reservados.</p>
-        <p>Feito com 💚 para quem opera SaaS.</p>
       </div>
     </footer>
   );

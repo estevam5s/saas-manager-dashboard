@@ -5,20 +5,19 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import FadeEffect from "@/landing/components/fade-effect";
 import Navbar from "@/landing/components/navbar";
 import SlideEffect from "@/landing/components/slide-effect";
 import TextBlurEffect from "@/landing/components/text-blur-effect";
-import { AnimatedTooltip } from "@/landing/components/ui/animated-tooltip";
 import { Button } from "@/landing/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
 const settings = {
   headline: "Gerencie todos os seus SaaS em um só lugar",
   subheadline:
-    "A Saastra centraliza clientes, assinaturas, MRR, ARR, cobrança, custos e métricas de crescimento de todos os seus produtos SaaS — com Stripe e dados em tempo real.",
+    "A Saastra centraliza clientes, assinaturas, MRR, ARR, cobrança, custos e métricas de crescimento de todos os seus produtos SaaS, com os dados da Stripe.",
   mainCTA: {
     content: "solicitar acesso",
     href: "mailto:contato@estevamsouza.com.br?subject=Acesso%20ao%20SaaS%20Manager",
@@ -28,17 +27,6 @@ const settings = {
     href: "#pricing",
   },
   illustration: "/banner.png",
-  reviews: [
-    { name: "Ana Martins", designation: "Head de Produto", image: "https://randomuser.me/api/portraits/women/68.jpg" },
-    { name: "Bruno Alves", designation: "Gerente de Receita", image: "https://randomuser.me/api/portraits/men/32.jpg" },
-    {
-      name: "Carla Souza",
-      designation: "Analista de Dados",
-      image: "https://randomuser.me/api/portraits/women/44.jpg",
-    },
-    { name: "Daniel Lima", designation: "Customer Success", image: "https://randomuser.me/api/portraits/men/76.jpg" },
-    { name: "Marina Costa", designation: "Operações SaaS", image: "https://randomuser.me/api/portraits/women/12.jpg" },
-  ],
 };
 
 export default function Hero() {
@@ -96,33 +84,16 @@ export default function Hero() {
             </Link>
           </div>
 
-          {/* Reviews */}
-          <div className="flex flex-col justify-center gap-2 md:flex-row md:gap-5">
-            <AnimatedTooltip items={settings.reviews} />
-
-            <div className="flex flex-col items-center justify-center gap-1 md:items-start md:gap-2">
-              <div className="flex gap-px">
-                <Star size={16} fill="oklch(0.795 0.184 86.047)" className="text-yellow-500" />
-                <Star size={16} fill="oklch(0.795 0.184 86.047)" className="text-yellow-500" />
-                <Star size={16} fill="oklch(0.795 0.184 86.047)" className="text-yellow-500" />
-                <Star size={16} fill="oklch(0.795 0.184 86.047)" className="text-yellow-500" />
-                <Star size={16} fill="oklch(0.795 0.184 86.047)" className="text-yellow-500" />
-              </div>
-
-              <span className="text-xs">
-                {saasCount != null
-                  ? `Gerenciando ${saasCount} produto${saasCount === 1 ? "" : "s"} SaaS`
-                  : "Gestão de produtos SaaS"}
-              </span>
-            </div>
-          </div>
+          <span className="text-xs">
+            {saasCount ? `Hoje a Saastra acompanha ${saasCount} produtos SaaS.` : "Gestão de produtos SaaS"}
+          </span>
         </SlideEffect>
 
         {/* Illustration com efeito InkReveal (revela ao passar o mouse) */}
         <SlideEffect className="relative overflow-hidden rounded-xl" isSpring={false} duration={1.3}>
           <Image
             src={settings.illustration}
-            alt="Painel de gestão SaaS"
+            alt="Painel da Saastra com dados de exemplo"
             width={1920}
             height={1080}
             priority
@@ -130,6 +101,7 @@ export default function Hero() {
           />
           <FadeEffect />
         </SlideEffect>
+        <p className="-mt-4 text-black/50 text-xs">Tela com dados de exemplo.</p>
       </section>
     </div>
   );

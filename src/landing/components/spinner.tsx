@@ -57,12 +57,13 @@ const AvatarsCircle = ({ avatars }: { avatars: string[] }) => {
                 ease: "linear",
               },
             }}
-            alt="Avatar"
+            alt=""
+            unoptimized
             src={avatar}
             width={200}
             height={200}
             key={index}
-            className="absolute flex h-16 w-16 items-center justify-center rounded-full text-white shadow-sm"
+            className="absolute flex h-16 w-16 items-center justify-center rounded-full bg-white p-4 shadow-sm"
             style={{
               left: `${center + x}px`,
               top: `${center + y}px`,

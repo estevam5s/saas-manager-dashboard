@@ -26,13 +26,11 @@ const settings = {
     },
     labels: ["billing", "produto", "vendas", "sucesso", "financeiro", "suporte", "operações"],
     avatars: [
-      "https://avatar.iran.liara.run/public/38",
-      "https://avatar.iran.liara.run/public/40",
-      "https://avatar.iran.liara.run/public/22",
-      "https://avatar.iran.liara.run/public/6",
-      "https://avatar.iran.liara.run/public/12",
-      "https://avatar.iran.liara.run/public/37",
-      "https://avatar.iran.liara.run/public/35",
+      "https://cdn.simpleicons.org/stripe/635BFF",
+      "https://cdn.simpleicons.org/supabase/3FCF8E",
+      "https://cdn.simpleicons.org/vercel/000000",
+      "https://cdn.simpleicons.org/telegram/26A5E4",
+      "https://cdn.simpleicons.org/github/181717",
     ],
   },
   card_2: {
