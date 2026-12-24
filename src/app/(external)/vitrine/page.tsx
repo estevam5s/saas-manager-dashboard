@@ -15,6 +15,7 @@ export const metadata: Metadata = {
     description: "Compare os sistemas, veja o preço e se cada um está no ar.",
     type: "website",
     url: "/vitrine",
+    images: [{ url: "/compartilhar.png", width: 1200, height: 630, alt: "Saastra" }],
   },
 };
 

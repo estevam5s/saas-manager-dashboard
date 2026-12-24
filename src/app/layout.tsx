@@ -16,7 +16,7 @@ import { PreferencesStoreProvider } from "@/stores/preferences/preferences-provi
 import "./globals.css";
 
 const siteUrl = "https://manager.sysresearch.com.br";
-const ogImage = `${siteUrl}/logo-saas.png`;
+const ogImage = `${siteUrl}/compartilhar.png`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
