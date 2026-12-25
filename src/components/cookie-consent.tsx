@@ -71,11 +71,11 @@ export function CookieConsent() {
             </div>
             <p className="mt-1">
               Usamos cookies para melhorar sua experiência e analisar o uso do site. Você escolhe. Veja a{" "}
-              <Link href="/privacidade" className="font-medium hover:underline" style={{ color: ACCENT }}>
+              <Link href="/legal/privacidade" className="font-medium hover:underline" style={{ color: ACCENT }}>
                 Política de Privacidade
               </Link>{" "}
               e os{" "}
-              <Link href="/termos" className="font-medium hover:underline" style={{ color: ACCENT }}>
+              <Link href="/legal/termos" className="font-medium hover:underline" style={{ color: ACCENT }}>
                 Termos de Uso
               </Link>
               .

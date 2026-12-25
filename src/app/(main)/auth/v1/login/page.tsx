@@ -54,11 +54,11 @@ function Login() {
       footer={
         <span>
           Ao entrar você concorda com os{" "}
-          <a className="underline underline-offset-4" href="/termos">
+          <a className="underline underline-offset-4" href="/legal/termos">
             termos
           </a>{" "}
           e a{" "}
-          <a className="underline underline-offset-4" href="/privacidade">
+          <a className="underline underline-offset-4" href="/legal/privacidade">
             política de privacidade
           </a>
           .

@@ -10,6 +10,8 @@ import Footer from "@/landing/sections/footer";
 import Hero from "@/landing/sections/hero";
 import Pricing from "@/landing/sections/pricing";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default function Home() {
   return (
     <LenisProvider>

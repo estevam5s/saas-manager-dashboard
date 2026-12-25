@@ -6,15 +6,16 @@ import { IconBrandGithub } from "@tabler/icons-react";
 import { ArrowUp } from "lucide-react";
 
 import Logo from "@/landing/components/logo";
+import { LEGAL_LINKS } from "@/lib/legal-links";
 
 const columns = [
   {
     title: "Produto",
     links: [
-      { title: "Recursos", href: "#features" },
-      { title: "Planos", href: "#pricing" },
+      { title: "Recursos", href: "/#features" },
+      { title: "Planos", href: "/#pricing" },
       { title: "Vitrine", href: "/vitrine" },
-      { title: "FAQ", href: "#faq" },
+      { title: "FAQ", href: "/#faq" },
     ],
   },
   {
@@ -25,11 +26,8 @@ const columns = [
     ],
   },
   {
-    title: "Legal",
-    links: [
-      { title: "Termos", href: "/termos" },
-      { title: "Privacidade", href: "/privacidade" },
-    ],
+    title: "Documentos",
+    links: LEGAL_LINKS.map(([href, title]) => ({ title, href })),
   },
 ];
 

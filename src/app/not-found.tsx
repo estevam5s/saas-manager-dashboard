@@ -1,17 +1,24 @@
-"use client";
+import type { Metadata } from "next";
 
-import Link from "next/link";
+import { PaginaNaoEncontrada } from "@/app/(external)/legal/_components/documentos";
+import { Rodape, Topo } from "@/app/(external)/vitrine/_components/moldura";
+import "@/app/(external)/vitrine/_components/vitrine.css";
 
-import { Button } from "@/components/ui/button";
+export const metadata: Metadata = { title: "Página não encontrada", robots: { index: false, follow: true } };
+const PAGINAS: [string, string, string][] = [
+  ["/", "Início", "O que a Saastra faz"],
+  ["/vitrine", "Vitrine", "Os sistemas no ar, com estado e preço"],
+  ["/auth/v1/login", "Entrar", "Acesse o painel com a sua conta"],
+];
 
-export default function NotFound() {
+export default function NaoEncontrada() {
   return (
-    <div className="flex h-dvh flex-col items-center justify-center space-y-2 text-center">
-      <h1 className="font-semibold text-2xl">Página não encontrada.</h1>
-      <p className="text-muted-foreground">A página que você procura não foi encontrada.</p>
-      <Link prefetch={false} replace href="/dashboard/default">
-        <Button variant="outline">Voltar ao início</Button>
-      </Link>
+    <div className="vt">
+      <Topo />
+      <main>
+        <PaginaNaoEncontrada paginas={PAGINAS} />
+      </main>
+      <Rodape />
     </div>
   );
 }

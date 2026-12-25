@@ -1113,8 +1113,12 @@
   max-width: 64ch;
 }
 .vt-rod nav {
-  display: flex;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px 22px;
+  flex: 1 1 min(380px, 100%);
+  min-width: 0;
+  max-width: 620px;
 }
 
 @media (max-width: 900px) {

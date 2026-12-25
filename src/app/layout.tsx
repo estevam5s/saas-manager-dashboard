@@ -14,6 +14,7 @@ import { ThemeBootScript } from "@/scripts/theme-boot";
 import { PreferencesStoreProvider } from "@/stores/preferences/preferences-provider";
 
 import "./globals.css";
+import { DadosDoSite } from "@/app/(external)/legal/_components/dados-do-site";
 
 const siteUrl = "https://manager.sysresearch.com.br";
 const ogImage = `${siteUrl}/compartilhar.png`;
@@ -24,7 +25,6 @@ export const metadata: Metadata = {
   title: { default: APP_CONFIG.meta.title, template: `%s · ${APP_CONFIG.meta.title}` },
   description: APP_CONFIG.meta.description,
   manifest: "/manifest.webmanifest",
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: siteUrl,
@@ -101,6 +101,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </TooltipProvider>
         <SupportWidgets />
         <CookieConsent />
+        <DadosDoSite />
       </body>
     </html>
   );

@@ -6,6 +6,8 @@ import Link from "next/link";
 
 import { Moon, SunMedium } from "lucide-react";
 
+import { LEGAL_LINKS } from "@/lib/legal-links";
+
 function Tema() {
   const [escuro, setEscuro] = React.useState(false);
   React.useEffect(() => setEscuro(document.documentElement.classList.contains("dark")), []);
@@ -75,10 +77,12 @@ export function Rodape() {
           </a>
           . Estado, resposta e certificado vêm do monitor próprio; preços vêm da Stripe.
         </p>
-        <nav aria-label="Rodapé">
-          <Link href="/vitrine">Vitrine</Link>
-          <Link href="/privacidade">Privacidade</Link>
-          <Link href="/termos">Termos</Link>
+        <nav aria-label="Documentos">
+          {LEGAL_LINKS.map(([href, nome]) => (
+            <Link key={href} href={href}>
+              {nome}
+            </Link>
+          ))}
         </nav>
       </div>
     </footer>
