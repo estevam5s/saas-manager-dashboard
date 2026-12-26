@@ -6,6 +6,7 @@ import {
   Apple,
   Boxes,
   Check,
+  Cloud,
   Code2,
   Container,
   Copy,
@@ -15,7 +16,6 @@ import {
   Server,
   Sparkles,
   Terminal,
-  Cloud,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const BASE = "https://saas-manager-three.vercel.app";
+const BASE = "https://manager.sysresearch.com.br";
 
 function Copyable({ code, label }: { code: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -34,6 +34,7 @@ function Copyable({ code, label }: { code: string; label?: string }) {
         {code}
       </pre>
       <button
+        type="button"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(code);
@@ -68,11 +69,23 @@ const methods = [
 
 const features = [
   { icon: Sparkles, title: "Dashboard Global", desc: "MRR, ARR, LTV, churn, meta do mês e alertas de domínio/SSL." },
-  { icon: Boxes, title: "Meus Produtos + CI/CD", desc: "SaaS + métricas Stripe/Supabase, GitHub Actions e forçar deploy." },
+  {
+    icon: Boxes,
+    title: "Meus Produtos + CI/CD",
+    desc: "SaaS + métricas Stripe/Supabase, GitHub Actions e forçar deploy.",
+  },
   { icon: Code2, title: "Código-fonte", desc: "git clone, baixar .zip, ver árvore/arquivo e abrir no VS Code." },
   { icon: Server, title: "Infra & Deploy", desc: "Estabilidade da VPS (CPU/RAM/disco), containers Docker e backups." },
-  { icon: KeyRound, title: "Todas as variáveis .env", desc: "Ver e exportar as env vars de UM ou de TODOS os SaaS de uma vez." },
-  { icon: Cloud, title: "Dados + Marketing/Suporte", desc: "Pipelines/Spark/SQL e visão de tráfego, e-mails e tickets." },
+  {
+    icon: KeyRound,
+    title: "Todas as variáveis .env",
+    desc: "Ver e exportar as env vars de UM ou de TODOS os SaaS de uma vez.",
+  },
+  {
+    icon: Cloud,
+    title: "Dados + Marketing/Suporte",
+    desc: "Pipelines/Spark/SQL e visão de tráfego, e-mails e tickets.",
+  },
 ];
 
 export default function CliPage() {
@@ -147,7 +160,9 @@ export default function CliPage() {
             <TabsContent value="curl" className="space-y-3">
               <Copyable label="macOS / Linux / WSL (uma linha)" code={`curl -fsSL ${BASE}/cli/install.sh | sh`} />
               <Copyable label="Windows (PowerShell)" code={`irm ${BASE}/cli/install.ps1 | iex`} />
-              <p className="text-muted-foreground text-xs">Instala o comando <code>saas</code> em ~/.local/bin (ou %LOCALAPPDATA%\\saas-cli).</p>
+              <p className="text-muted-foreground text-xs">
+                Instala o comando <code>saas</code> em ~/.local/bin (ou %LOCALAPPDATA%\\saas-cli).
+              </p>
             </TabsContent>
 
             <TabsContent value="npm" className="space-y-3">
@@ -157,46 +172,73 @@ export default function CliPage() {
             </TabsContent>
 
             <TabsContent value="docker" className="space-y-3">
-              <Copyable label="Rodar direto" code={`docker run -it --rm \\
+              <Copyable
+                label="Rodar direto"
+                code={`docker run -it --rm \\
   -v "$HOME/.config/saas-manager:/root/.config/saas-manager" \\
-  ghcr.io/estevam5s/saas-manager-cli`} />
-              <Copyable label="Build local" code={`docker build -t saas-cli packaging/docker && docker run -it --rm saas-cli`} />
+  ghcr.io/estevam5s/saas-manager-cli`}
+              />
+              <Copyable
+                label="Build local"
+                code={`docker build -t saas-cli packaging/docker && docker run -it --rm saas-cli`}
+              />
             </TabsContent>
 
             <TabsContent value="brew" className="space-y-3">
               <Copyable label="Homebrew (macOS / Linux)" code={`brew install estevam5s/tap/saas-manager`} />
-              <p className="text-muted-foreground text-xs">Formula em <code>packaging/brew/saas-manager.rb</code>.</p>
+              <p className="text-muted-foreground text-xs">
+                Formula em <code>packaging/brew/saas-manager.rb</code>.
+              </p>
             </TabsContent>
 
             <TabsContent value="scoop" className="space-y-3">
-              <Copyable label="Scoop (Windows)" code={`scoop bucket add estevam5s https://github.com/estevam5s/scoop-bucket
-scoop install saas`} />
-              <p className="text-muted-foreground text-xs">Manifest em <code>packaging/scoop/saas.json</code>.</p>
+              <Copyable
+                label="Scoop (Windows)"
+                code={`scoop bucket add estevam5s https://github.com/estevam5s/scoop-bucket
+scoop install saas`}
+              />
+              <p className="text-muted-foreground text-xs">
+                Manifest em <code>packaging/scoop/saas.json</code>.
+              </p>
             </TabsContent>
 
             <TabsContent value="choco" className="space-y-3">
               <Copyable label="Chocolatey (Windows, admin)" code={`choco install saas-manager`} />
-              <p className="text-muted-foreground text-xs">Pacote em <code>packaging/choco/</code>.</p>
+              <p className="text-muted-foreground text-xs">
+                Pacote em <code>packaging/choco/</code>.
+              </p>
             </TabsContent>
 
             <TabsContent value="winget" className="space-y-3">
               <Copyable label="winget (Windows)" code={`winget install estevam5s.SaaSManager`} />
-              <p className="text-muted-foreground text-xs">Manifest em <code>packaging/winget/</code>.</p>
+              <p className="text-muted-foreground text-xs">
+                Manifest em <code>packaging/winget/</code>.
+              </p>
             </TabsContent>
 
             <TabsContent value="linux" className="space-y-3">
-              <Copyable label="apt (Debian/Ubuntu) — via instalador" code={`sudo apt-get install -y nodejs && curl -fsSL ${BASE}/cli/install.sh | sh`} />
+              <Copyable
+                label="apt (Debian/Ubuntu) — via instalador"
+                code={`sudo apt-get install -y nodejs && curl -fsSL ${BASE}/cli/install.sh | sh`}
+              />
               <Copyable label="snap" code={`sudo snap install saas-manager --classic`} />
-              <p className="text-muted-foreground text-xs">snapcraft em <code>packaging/snap/snapcraft.yaml</code>.</p>
+              <p className="text-muted-foreground text-xs">
+                snapcraft em <code>packaging/snap/snapcraft.yaml</code>.
+              </p>
             </TabsContent>
 
             <TabsContent value="yay" className="space-y-3">
               <Copyable label="Arch Linux (yay / paru)" code={`yay -S saas-manager-cli`} />
-              <p className="text-muted-foreground text-xs">PKGBUILD em <code>packaging/aur/PKGBUILD</code>.</p>
+              <p className="text-muted-foreground text-xs">
+                PKGBUILD em <code>packaging/aur/PKGBUILD</code>.
+              </p>
             </TabsContent>
 
             <TabsContent value="api" className="space-y-3">
-              <Copyable label="Baixar o binário/script diretamente" code={`curl -fsSL ${BASE}/cli/saas.mjs -o saas.mjs && node saas.mjs`} />
+              <Copyable
+                label="Baixar o binário/script diretamente"
+                code={`curl -fsSL ${BASE}/cli/saas.mjs -o saas.mjs && node saas.mjs`}
+              />
               <Copyable label="Metadados (versão/links) via API" code={`curl -fsSL ${BASE}/cli/version.json`} />
               <p className="text-muted-foreground text-xs">Ou use o botão “Baixar saas.mjs” no topo desta página.</p>
             </TabsContent>
@@ -227,13 +269,27 @@ scoop install saas`} />
             </CardTitle>
           </CardHeader>
           <CardContent className="text-muted-foreground space-y-1 font-mono text-xs">
-            <p><span className="text-emerald-500">POST</span> /api/admin/login</p>
-            <p><span className="text-sky-500">GET</span> /api/admin/overview — MRR/ARR/alertas</p>
-            <p><span className="text-sky-500">GET</span> /api/admin/saas · /saas/:slug</p>
-            <p><span className="text-sky-500">GET</span> /api/admin/saas/:slug/source?format=tree|file|zip</p>
-            <p><span className="text-sky-500">GET</span> /api/admin/infra — VPS · Docker · Backups</p>
-            <p><span className="text-amber-500">PATCH</span> /api/admin/saas/:slug — gestão</p>
-            <p><span className="text-sky-500">GET</span> /api/admin/logs</p>
+            <p>
+              <span className="text-emerald-500">POST</span> /api/admin/login
+            </p>
+            <p>
+              <span className="text-sky-500">GET</span> /api/admin/overview — MRR/ARR/alertas
+            </p>
+            <p>
+              <span className="text-sky-500">GET</span> /api/admin/saas · /saas/:slug
+            </p>
+            <p>
+              <span className="text-sky-500">GET</span> /api/admin/saas/:slug/source?format=tree|file|zip
+            </p>
+            <p>
+              <span className="text-sky-500">GET</span> /api/admin/infra — VPS · Docker · Backups
+            </p>
+            <p>
+              <span className="text-amber-500">PATCH</span> /api/admin/saas/:slug — gestão
+            </p>
+            <p>
+              <span className="text-sky-500">GET</span> /api/admin/logs
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -245,22 +301,35 @@ scoop install saas`} />
         </CardHeader>
         <CardContent>
           <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-4 font-mono text-[11px] leading-relaxed text-zinc-100">
-{`  ███████╗ █████╗  █████╗ ███████╗   ███╗   ███╗ ██████╗  ██████╗
+            {`  ███████╗ █████╗  █████╗ ███████╗   ███╗   ███╗ ██████╗  ██████╗
   ██╔════╝██╔══██╗██╔══██╗██╔════╝   ████╗ ████║██╔════╝ ██╔════╝
   ███████╗███████║███████║███████╗   ██╔████╔██║██║  ███╗██║
   ╚════██║██╔══██║██╔══██║╚════██║   ██║╚██╔╝██║██║   ██║██║
   ███████║██║  ██║██║  ██║███████║   ██║ ╚═╝ ██║╚██████╔╝╚██████╗
   ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝   ╚═╝     ╚═╝ ╚═════╝  ╚═════╝
-`}<span className="text-violet-400">  SaaS Manager CLI</span><span className="text-zinc-500">  ·  gerencie todo o seu ecossistema</span>{`
+`}
+            <span className="text-violet-400"> SaaS Manager CLI</span>
+            <span className="text-zinc-500"> · gerencie todo o seu ecossistema</span>
+            {`
 
   +----------------------------------------------------------------+
   | 👋 Olá, Desenvolvedor                                          |
   +----------------------------------------------------------------+
-  |  `}<span className="text-cyan-400">[1]</span>{` 📊 Dashboard Global      (Métricas Consolidadas)      |
-  |  `}<span className="text-cyan-400">[2]</span>{` 📦 Meus Produtos         (SaaS, Repositórios & Código) |
-  |  `}<span className="text-cyan-400">[3]</span>{` ☁️  Infraestrutura        (VPS, Docker & Backups)      |
-  |  `}<span className="text-cyan-400">[4]</span>{` ⚙️  Configurações         (Tokens e Chaves API)        |
-  |  `}<span className="text-red-400">[0]</span>{` 🚪 Sair                                              |
+  |  `}
+            <span className="text-cyan-400">[1]</span>
+            {` 📊 Dashboard Global      (Métricas Consolidadas)      |
+  |  `}
+            <span className="text-cyan-400">[2]</span>
+            {` 📦 Meus Produtos         (SaaS, Repositórios & Código) |
+  |  `}
+            <span className="text-cyan-400">[3]</span>
+            {` ☁️  Infraestrutura        (VPS, Docker & Backups)      |
+  |  `}
+            <span className="text-cyan-400">[4]</span>
+            {` ⚙️  Configurações         (Tokens e Chaves API)        |
+  |  `}
+            <span className="text-red-400">[0]</span>
+            {` 🚪 Sair                                              |
   +----------------------------------------------------------------+`}
           </pre>
         </CardContent>

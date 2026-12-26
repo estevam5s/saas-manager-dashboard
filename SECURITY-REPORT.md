@@ -1,4 +1,4 @@
-# Relatório de Segurança da Informação — Saastra (saas-manager-three)
+# Relatório de Segurança da Informação — Saastra
 
 **Data:** 2026-07-02 18:09 · **Score:** 73/100 (nota **C**) · **Findings:** 16
 

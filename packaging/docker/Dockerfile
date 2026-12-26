@@ -5,6 +5,6 @@ FROM node:20-alpine
 LABEL org.opencontainers.image.title="saas-manager-cli"
 RUN apk add --no-cache git openssh-client curl
 WORKDIR /opt/saas
-ADD https://saas-manager-three.vercel.app/cli/saas.mjs /opt/saas/saas.mjs
+ADD https://manager.sysresearch.com.br/cli/saas.mjs /opt/saas/saas.mjs
 RUN printf '#!/bin/sh\nexec node /opt/saas/saas.mjs "$@"\n' > /usr/local/bin/saas && chmod +x /usr/local/bin/saas
 ENTRYPOINT ["saas"]

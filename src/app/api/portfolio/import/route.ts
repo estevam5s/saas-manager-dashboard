@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -57,7 +57,8 @@ export async function POST(req: Request) {
   ]);
 
   const langList = langs ? Object.keys(langs) : [];
-  const latestVersion = Array.isArray(releases) && releases[0]?.tag_name ? releases[0].tag_name : repo.default_branch ? "v1.0.0" : "";
+  const latestVersion =
+    Array.isArray(releases) && releases[0]?.tag_name ? releases[0].tag_name : repo.default_branch ? "v1.0.0" : "";
 
   // base — vinda direto do GitHub (funciona mesmo sem IA)
   const base = {
@@ -97,7 +98,7 @@ Formato (apenas JSON, sem markdown):
         headers: {
           Authorization: `Bearer ${key}`,
           "Content-Type": "application/json",
-          "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://saas-manager-three.vercel.app",
+          "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://manager.sysresearch.com.br",
           "X-Title": "Portfolio Import",
         },
         body: JSON.stringify({

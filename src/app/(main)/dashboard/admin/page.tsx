@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   Activity,
@@ -67,7 +67,7 @@ export default function AdminConsolePage() {
   const [q, setQ] = useState("");
   const [downloading, setDownloading] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [ov, list] = await Promise.all([
@@ -82,17 +82,19 @@ export default function AdminConsolePage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    void load();
+  }, [load]);
 
   const filtered = useMemo(
     () =>
       items.filter((i) => {
         const s = q.toLowerCase();
-        return !s || i.name.toLowerCase().includes(s) || i.slug.includes(s) || (i.category || "").toLowerCase().includes(s);
+        return (
+          !s || i.name.toLowerCase().includes(s) || i.slug.includes(s) || (i.category || "").toLowerCase().includes(s)
+        );
       }),
     [items, q],
   );
@@ -121,7 +123,12 @@ export default function AdminConsolePage() {
     { label: "SaaS", value: t?.saas ?? "—", icon: Boxes, color: "text-violet-500" },
     { label: "Clientes", value: t?.clients ?? "—", icon: Users, color: "text-sky-500" },
     { label: "MRR", value: t ? money(t.mrr) : "—", icon: TrendingUp, color: "text-emerald-500" },
-    { label: "Lucro/mês", value: t ? money(t.lucro) : "—", icon: Wallet, color: (t?.lucro ?? 0) >= 0 ? "text-emerald-500" : "text-red-500" },
+    {
+      label: "Lucro/mês",
+      value: t ? money(t.lucro) : "—",
+      icon: Wallet,
+      color: (t?.lucro ?? 0) >= 0 ? "text-emerald-500" : "text-red-500",
+    },
   ];
 
   return (
@@ -131,7 +138,9 @@ export default function AdminConsolePage() {
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
             <Activity className="size-6 text-violet-500" /> Console Admin
           </h1>
-          <p className="text-muted-foreground text-sm">Controle central de todo o ecossistema SaaS + acesso ao código-fonte.</p>
+          <p className="text-muted-foreground text-sm">
+            Controle central de todo o ecossistema SaaS + acesso ao código-fonte.
+          </p>
         </div>
         <Button variant="outline" onClick={load} disabled={loading}>
           {loading ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Atualizar
@@ -174,7 +183,7 @@ cd cli && npm link            # cria o comando "saas"
 saas                          # login (email+senha) e menu interativo
 
 # ou apontar para outra API:
-SAAS_API_BASE=https://saas-manager-three.vercel.app saas`}
+SAAS_API_BASE=https://manager.sysresearch.com.br saas`}
           </pre>
         </CardContent>
       </Card>

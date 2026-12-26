@@ -1,10 +1,10 @@
 // Notificações por e-mail — provider-agnostic, SEM dependências (usa fetch).
 // Suporta Resend (RESEND_API_KEY) e Brevo (BREVO_API_KEY). Sem chave = no-op
 // silencioso (apenas loga), então é seguro deixar plugado mesmo sem configurar.
-// Saastra e https://saas-manager-three.vercel.app são preenchidos por SaaS na cópia.
+// Saastra e https://manager.sysresearch.com.br são preenchidos por SaaS na cópia.
 
 const APP_NAME = "Saastra";
-const APP_URL = "https://saas-manager-three.vercel.app";
+const APP_URL = "https://manager.sysresearch.com.br";
 const FROM = process.env.EMAIL_FROM || `${APP_NAME} <nao-responda@estevamsouza.com.br>`;
 
 export async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
@@ -48,16 +48,31 @@ function shell(title: string, body: string): string {
 }
 
 export const notifyWelcome = (to: string, name?: string) =>
-  sendEmail(to, `Bem-vindo(a) ao ${APP_NAME}! 🎉`,
-    shell(`Bem-vindo(a) ao ${APP_NAME}!`,
-      `Olá${name ? " " + name : ""}, sua conta foi criada com sucesso. Estamos felizes em ter você conosco — explore os recursos e qualquer dúvida é só responder este e-mail.`));
+  sendEmail(
+    to,
+    `Bem-vindo(a) ao ${APP_NAME}! 🎉`,
+    shell(
+      `Bem-vindo(a) ao ${APP_NAME}!`,
+      `Olá${name ? " " + name : ""}, sua conta foi criada com sucesso. Estamos felizes em ter você conosco — explore os recursos e qualquer dúvida é só responder este e-mail.`,
+    ),
+  );
 
 export const notifyCancellation = (to: string, name?: string) =>
-  sendEmail(to, `Sua assinatura no ${APP_NAME} foi cancelada`,
-    shell(`Assinatura cancelada`,
-      `Olá${name ? " " + name : ""}, confirmamos o cancelamento da sua assinatura no ${APP_NAME}. Você continua com acesso ao plano gratuito. Mudou de ideia? É só reativar a qualquer momento pela sua conta.`));
+  sendEmail(
+    to,
+    `Sua assinatura no ${APP_NAME} foi cancelada`,
+    shell(
+      `Assinatura cancelada`,
+      `Olá${name ? " " + name : ""}, confirmamos o cancelamento da sua assinatura no ${APP_NAME}. Você continua com acesso ao plano gratuito. Mudou de ideia? É só reativar a qualquer momento pela sua conta.`,
+    ),
+  );
 
 export const notifyDunning = (to: string, name?: string) =>
-  sendEmail(to, `Falha no pagamento — ação necessária no ${APP_NAME}`,
-    shell(`Não conseguimos processar seu pagamento`,
-      `Olá${name ? " " + name : ""}, tivemos um problema ao cobrar sua assinatura do ${APP_NAME}. Para não perder o acesso, atualize sua forma de pagamento na sua conta. Faremos novas tentativas nos próximos dias.`));
+  sendEmail(
+    to,
+    `Falha no pagamento — ação necessária no ${APP_NAME}`,
+    shell(
+      `Não conseguimos processar seu pagamento`,
+      `Olá${name ? " " + name : ""}, tivemos um problema ao cobrar sua assinatura do ${APP_NAME}. Para não perder o acesso, atualize sua forma de pagamento na sua conta. Faremos novas tentativas nos próximos dias.`,
+    ),
+  );

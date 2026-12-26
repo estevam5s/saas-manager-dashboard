@@ -1,7 +1,7 @@
 # SaaS Manager CLI — instalador Windows (PowerShell)
-#   irm https://saas-manager-three.vercel.app/cli/install.ps1 | iex
+#   irm https://manager.sysresearch.com.br/cli/install.ps1 | iex
 $ErrorActionPreference = "Stop"
-$Base = if ($env:SAAS_CLI_BASE) { $env:SAAS_CLI_BASE } else { "https://saas-manager-three.vercel.app" }
+$Base = if ($env:SAAS_CLI_BASE) { $env:SAAS_CLI_BASE } else { "https://manager.sysresearch.com.br" }
 $Dest = if ($env:SAAS_CLI_DIR) { $env:SAAS_CLI_DIR } else { "$env:LOCALAPPDATA\saas-cli" }
 
 Write-Host "▸ SaaS Manager CLI — instalador" -ForegroundColor Blue

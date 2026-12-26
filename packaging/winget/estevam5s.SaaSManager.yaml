@@ -7,6 +7,6 @@ ShortDescription: Gerencie todo o seu ecossistema de SaaS pelo terminal.
 Installers:
   - Architecture: neutral
     InstallerType: portable
-    InstallerUrl: https://saas-manager-three.vercel.app/cli/saas.mjs
+    InstallerUrl: https://manager.sysresearch.com.br/cli/saas.mjs
 ManifestType: singleton
 ManifestVersion: 1.6.0

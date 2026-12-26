@@ -1,10 +1,10 @@
 #!/bin/sh
 # SaaS Manager CLI — instalador (macOS / Linux / WSL / apt / snap hosts)
-#   curl -fsSL https://saas-manager-three.vercel.app/cli/install.sh | sh
+#   curl -fsSL https://manager.sysresearch.com.br/cli/install.sh | sh
 # Opcional: SAAS_CLI_DIR=/usr/local/bin  (padrão: ~/.local/bin)
 set -e
 
-BASE="${SAAS_CLI_BASE:-https://saas-manager-three.vercel.app}"
+BASE="${SAAS_CLI_BASE:-https://manager.sysresearch.com.br}"
 DEST="${SAAS_CLI_DIR:-$HOME/.local/bin}"
 BLUE="\033[34m"; GREEN="\033[32m"; RED="\033[31m"; DIM="\033[2m"; RESET="\033[0m"
 

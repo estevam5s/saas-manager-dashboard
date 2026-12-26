@@ -8,7 +8,7 @@
 
 O **SaaS Manager** (studio-admin) é o **hub central** do ecossistema: um dashboard administrativo completo (métricas, produtos, ofertas, calendário, chat, e-mail, portfólio) e uma **vitrine pública** (`/vitrine`) que apresenta cada SaaS com prévia da landing, categorias, busca ⌘K e página de detalhe. É onde todo o portfólio é cadastrado, medido e exibido.
 
-🔗 **Produção:** [saas-manager-three.vercel.app](https://saas-manager-three.vercel.app)
+🔗 **Produção:** [manager.sysresearch.com.br](https://manager.sysresearch.com.br)
 
 <br/>
 
@@ -104,5 +104,5 @@ Projeto proprietário. Todos os direitos reservados ao autor.
 ---
 
 <div align="center">
-Feito com ❤ · <a href="https://saas-manager-three.vercel.app">saas-manager-three.vercel.app</a>
+Feito com ❤ · <a href="https://manager.sysresearch.com.br">manager.sysresearch.com.br</a>
 </div>

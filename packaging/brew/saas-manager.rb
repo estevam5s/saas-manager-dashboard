@@ -1,8 +1,8 @@
 # Homebrew formula — brew install estevam5s/tap/saas-manager
 class SaasManager < Formula
   desc "SaaS Manager CLI — gerencie todo o seu ecossistema de SaaS pelo terminal"
-  homepage "https://saas-manager-three.vercel.app"
-  url "https://saas-manager-three.vercel.app/cli/saas.mjs"
+  homepage "https://manager.sysresearch.com.br"
+  url "https://manager.sysresearch.com.br/cli/saas.mjs"
   version "2.0.0"
   sha256 "REPLACE_WITH_SHA256"
   depends_on "node"

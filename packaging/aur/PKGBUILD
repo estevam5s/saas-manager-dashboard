@@ -4,10 +4,10 @@ pkgver=2.0.0
 pkgrel=1
 pkgdesc="SaaS Manager CLI — gerencie seus SaaS pelo terminal"
 arch=('any')
-url="https://saas-manager-three.vercel.app"
+url="https://manager.sysresearch.com.br"
 license=('MIT')
 depends=('nodejs')
-source=("saas.mjs::https://saas-manager-three.vercel.app/cli/saas.mjs")
+source=("saas.mjs::https://manager.sysresearch.com.br/cli/saas.mjs")
 sha256sums=('SKIP')
 package() {
   install -Dm644 "$srcdir/saas.mjs" "$pkgdir/usr/lib/saas-manager/saas.mjs"

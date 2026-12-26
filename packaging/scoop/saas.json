@@ -1,10 +1,10 @@
 {
   "version": "2.0.0",
   "description": "SaaS Manager CLI — gerencie seus SaaS pelo terminal",
-  "homepage": "https://saas-manager-three.vercel.app",
+  "homepage": "https://manager.sysresearch.com.br",
   "license": "MIT",
   "depends": "nodejs",
-  "url": "https://saas-manager-three.vercel.app/cli/saas.mjs",
+  "url": "https://manager.sysresearch.com.br/cli/saas.mjs",
   "bin": [["saas.mjs", "saas", "node \"$dir\\saas.mjs\""]],
-  "checkver": { "url": "https://saas-manager-three.vercel.app/cli/version.json", "jsonpath": "$.version" }
+  "checkver": { "url": "https://manager.sysresearch.com.br/cli/version.json", "jsonpath": "$.version" }
 }

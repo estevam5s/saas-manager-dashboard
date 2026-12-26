@@ -7,7 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 
 const num = (v: number) => new Intl.NumberFormat("pt-BR").format(v || 0);
 const FLAG = (cc?: string) =>
-  cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : "🌐";
+  cc && cc.length === 2
+    ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
+    : "🌐";
 
 export async function SaasVisits() {
   const supabase = await createClient();
@@ -43,7 +45,9 @@ export async function SaasVisits() {
     <div className="@container/main flex flex-col gap-4 md:gap-6">
       <div className="space-y-1">
         <h1 className="text-2xl tracking-tight">Visitas dos SaaS</h1>
-        <p className="text-muted-foreground text-sm">Total de acessos em todos os seus produtos · país, cidade e dispositivo</p>
+        <p className="text-muted-foreground text-sm">
+          Total de acessos em todos os seus produtos · país, cidade e dispositivo
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -68,13 +72,17 @@ export async function SaasVisits() {
         <Card>
           <CardHeader>
             <CardTitle>Ative o rastreamento</CardTitle>
-            <CardDescription>Cole este script em cada SaaS para começar a contar visitas (país/cidade automáticos)</CardDescription>
+            <CardDescription>
+              Cole este script em cada SaaS para começar a contar visitas (país/cidade automáticos)
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <pre className="bg-muted overflow-x-auto rounded-lg p-4 text-xs">
-{`<script src="https://saas-manager-three.vercel.app/track.js" data-saas="gestaoze"></script>`}
+              {`<script src="https://manager.sysresearch.com.br/track.js" data-saas="gestaoze"></script>`}
             </pre>
-            <p className="text-muted-foreground mt-2 text-xs">Troque <code>data-saas</code> pelo slug de cada produto (gestaoze, pytrack, zentrya, …).</p>
+            <p className="text-muted-foreground mt-2 text-xs">
+              Troque <code>data-saas</code> pelo slug de cada produto (gestaoze, pytrack, zentrya, …).
+            </p>
           </CardContent>
         </Card>
       ) : (
@@ -88,11 +96,16 @@ export async function SaasVisits() {
               {byCountry.slice(0, 8).map(([c, n]) => (
                 <div key={c} className="flex flex-col gap-1">
                   <div className="flex items-center justify-between text-sm">
-                    <span>{FLAG(c)} {c}</span>
+                    <span>
+                      {FLAG(c)} {c}
+                    </span>
                     <span className="text-muted-foreground tabular-nums">{num(n)}</span>
                   </div>
                   <div className="bg-muted h-2 w-full overflow-hidden rounded-full">
-                    <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600" style={{ width: `${(n / total) * 100}%` }} />
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600"
+                      style={{ width: `${(n / total) * 100}%` }}
+                    />
                   </div>
                 </div>
               ))}
@@ -107,7 +120,10 @@ export async function SaasVisits() {
             <CardContent>
               <Table>
                 <TableHeader>
-                  <TableRow><TableHead>Produto</TableHead><TableHead className="text-right">Visitas</TableHead></TableRow>
+                  <TableRow>
+                    <TableHead>Produto</TableHead>
+                    <TableHead className="text-right">Visitas</TableHead>
+                  </TableRow>
                 </TableHeader>
                 <TableBody>
                   {bySaas.map(([s, n]) => (

@@ -16,7 +16,7 @@ npm link          # cria o comando global "saas"
 saas              # abre o menu; pede e-mail e senha na 1ª vez
 ```
 
-Aponte para outra instância da API (padrão: `https://saas-manager-three.vercel.app`):
+Aponte para outra instância da API (padrão: `https://manager.sysresearch.com.br`):
 
 ```bash
 SAAS_API_BASE=https://seu-dominio saas

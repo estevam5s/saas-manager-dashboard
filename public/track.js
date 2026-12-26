@@ -1,17 +1,14 @@
-/* Saastra — pixel de visitas. Instale em cada SaaS:
-   <script src="https://saas-manager-three.vercel.app/track.js" data-saas="SLUG"></script>
-   (SLUG = ex.: gestaoze, pytrack, zentrya, etc.) */
-(function () {
-  try {
-    var s = document.currentScript;
-    var slug = (s && s.getAttribute("data-saas")) || "";
-    var base = "https://saas-manager-three.vercel.app/api/track";
-    var qs =
-      "?p=" + encodeURIComponent(slug) +
-      "&path=" + encodeURIComponent(location.pathname) +
-      "&r=" + encodeURIComponent(document.referrer || "");
-    // pixel (cross-origin sem CORS)
-    var img = new Image();
-    img.src = base + qs + "&t=" + Date.now();
-  } catch (e) {}
+/* Saastra: medidor de visitas. Cole no <head> do seu SaaS:
+   <script src="https://manager.sysresearch.com.br/track.js" data-saas="SLUG"></script>
+*/
+(() => {
+  const slug = document.currentScript?.getAttribute("data-saas") || "";
+  const dados = new URLSearchParams({
+    p: slug,
+    path: location.pathname,
+    r: document.referrer || "",
+    t: String(Date.now()),
+  });
+  // pixel (cross-origin sem CORS)
+  new Image().src = `https://manager.sysresearch.com.br/api/track?${dados}`;
 })();
