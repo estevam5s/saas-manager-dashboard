@@ -1,3 +1,5 @@
+import { rateLimit } from "@/lib/rate-limit";
+import { igualSeguro } from "@/lib/segredo";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -203,7 +205,14 @@ export async function POST(req: Request) {
     // Login
     if (text.toLowerCase().startsWith("/login")) {
       const senha = text.split(/\s+/).slice(1).join(" ");
-      if (PASSWORD && senha === PASSWORD) {
+      if (
+        !(await rateLimit(`telegram-login:${chatId}`, 5, 900_000)).ok ||
+        !(await rateLimit("telegram-login:todos", 30, 900_000)).ok
+      ) {
+        await tg("sendMessage", { chat_id: chatId, text: "Muitas tentativas. Espere 15 minutos." });
+        return Response.json({ ok: true });
+      }
+      if (igualSeguro(senha, PASSWORD)) {
         await createAdminClient()
           .from("telegram_admins")
           .upsert({ chat_id: String(chatId), username: msg.from?.username || null });

@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
+import { igualSeguro } from "@/lib/segredo";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -21,11 +22,11 @@ export async function POST(req: NextRequest) {
   const url = new URL(req.url);
   const provided = url.searchParams.get("key") || (req.headers.get("authorization") || "").replace("Bearer ", "");
   const expected = process.env.SAAS_OVERVIEW_KEY || "";
-  if (!expected || provided !== expected) {
+  if (!igualSeguro(provided, expected)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: cors });
   }
 
-  const body = await req.json().catch(() => ({} as any));
+  const body = await req.json().catch(() => ({}) as any);
   const slug = String(body.slug || "").trim();
   if (!slug) return NextResponse.json({ error: "slug_required" }, { status: 400, headers: cors });
 

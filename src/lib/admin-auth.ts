@@ -1,5 +1,7 @@
 import { createClient as createSb } from "@supabase/supabase-js";
 
+import { ehAdmin } from "@/lib/papel";
+import { igualSeguro } from "@/lib/segredo";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 // ── Autenticação da API admin ────────────────────────────────────────────────
@@ -23,7 +25,7 @@ export async function authenticateAdmin(req: Request): Promise<AdminIdentity | n
 
   // Modo 2 — chave da CLI/máquina
   const expected = adminKey();
-  if (expected && provided && provided === expected) {
+  if (expected && provided && igualSeguro(provided, expected)) {
     return { mode: "key" };
   }
 
@@ -35,11 +37,7 @@ export async function authenticateAdmin(req: Request): Promise<AdminIdentity | n
       });
       const { data, error } = await sb.auth.getUser(bearer);
       if (error || !data.user) return null;
-      const admin = createAdminClient();
-      const { data: prof } = await admin.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-      const isAdmin =
-        (prof?.role || "") === "admin" || ((data.user.app_metadata as any)?.role || "") === "admin";
-      if (!isAdmin) return null;
+      if (!ehAdmin(data.user)) return null;
       return { mode: "session", userId: data.user.id, email: data.user.email || undefined };
     } catch {
       return null;
@@ -52,12 +50,7 @@ export async function authenticateAdmin(req: Request): Promise<AdminIdentity | n
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (user) {
-      const admin = createAdminClient();
-      const { data: prof } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
-      const isAdmin = (prof?.role || "") === "admin" || ((user.app_metadata as any)?.role || "") === "admin";
-      if (isAdmin) return { mode: "session", userId: user.id, email: user.email || undefined };
-    }
+    if (user && ehAdmin(user)) return { mode: "session", userId: user.id, email: user.email || undefined };
   } catch {
     /* noop */
   }

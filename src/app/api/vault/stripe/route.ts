@@ -1,5 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
+
+import { ehAdmin } from "@/lib/papel";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -18,9 +20,13 @@ async function stripeGet(key: string, path: string) {
 
 function fmtPrice(p: any): string {
   if (p.unit_amount == null) return p.billing_scheme === "tiered" ? "por faixas" : "custom";
-  const v = (p.unit_amount / 100).toLocaleString("pt-BR", { style: "currency", currency: (p.currency || "brl").toUpperCase() });
+  const v = (p.unit_amount / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: (p.currency || "brl").toUpperCase(),
+  });
   if (p.recurring) {
-    const int = p.recurring.interval === "month" ? "mês" : p.recurring.interval === "year" ? "ano" : p.recurring.interval;
+    const int =
+      p.recurring.interval === "month" ? "mês" : p.recurring.interval === "year" ? "ano" : p.recurring.interval;
     const n = p.recurring.interval_count > 1 ? `${p.recurring.interval_count} ` : "";
     return `${v}/${n}${int}`;
   }
@@ -29,10 +35,11 @@ function fmtPrice(p: any): string {
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "não autenticado" }, { status: 401 });
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role && !["admin", "superadmin"].includes(profile.role)) {
+  if (!ehAdmin(user)) {
     return NextResponse.json({ error: "acesso restrito" }, { status: 403 });
   }
 
@@ -40,10 +47,13 @@ export async function GET(req: NextRequest) {
   if (!productId) return NextResponse.json({ error: "productId obrigatório" }, { status: 400 });
 
   const admin = createAdminClient();
-  const { data: rows } = await admin.from("saas_env_vars").select("key,value").eq("product_id", productId)
+  const { data: rows } = await admin
+    .from("saas_env_vars")
+    .select("key,value")
+    .eq("product_id", productId)
     .in("key", ["STRIPE_SECRET_KEY", "STRIPE_RESTRICTED_KEY"]);
-  const key = rows?.find((r: any) => r.key === "STRIPE_SECRET_KEY" && r.value)?.value
-    ?? rows?.find((r: any) => r.value)?.value;
+  const key =
+    rows?.find((r: any) => r.key === "STRIPE_SECRET_KEY" && r.value)?.value ?? rows?.find((r: any) => r.value)?.value;
   if (!key) return NextResponse.json({ hasKey: false, products: [], note: "sem chave Stripe salva p/ este SaaS" });
 
   try {
@@ -53,8 +63,10 @@ export async function GET(req: NextRequest) {
     ]);
     if (!prods.ok) {
       const msg = prods.body?.error?.message ?? `HTTP ${prods.status}`;
-      if (prods.status === 401) return NextResponse.json({ hasKey: true, products: [], error: "chave Stripe inválida/expirada" });
-      if (prods.status === 403) return NextResponse.json({ hasKey: true, products: [], error: "chave sem permissão p/ listar produtos" });
+      if (prods.status === 401)
+        return NextResponse.json({ hasKey: true, products: [], error: "chave Stripe inválida/expirada" });
+      if (prods.status === 403)
+        return NextResponse.json({ hasKey: true, products: [], error: "chave sem permissão p/ listar produtos" });
       return NextResponse.json({ hasKey: true, products: [], error: String(msg).slice(0, 160) });
     }
 

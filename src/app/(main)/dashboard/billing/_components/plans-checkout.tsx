@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { pedirAceite } from "@/lib/aceite";
 
 type Plan = Record<string, any>;
 
@@ -54,12 +55,13 @@ export function PlansCheckout({
   }
 
   async function checkout(slug: string) {
+    if (!(await pedirAceite(cycle === "yearly" ? "anual" : "mensal"))) return;
     setLoading(slug);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan_slug: slug, cycle }),
+        body: JSON.stringify({ plan_slug: slug, cycle, aceite: true }),
       });
       const data = await res.json();
       if (data.url) {
@@ -86,7 +88,9 @@ export function PlansCheckout({
             <CardTitle className="flex items-center gap-2">
               {currentPlanName ?? subscription.plan_slug}
               <Badge variant={subscription.cancel_at_period_end ? "outline" : "default"}>
-                {subscription.cancel_at_period_end ? "Cancelando" : (statusLabel[subscription.status] ?? subscription.status)}
+                {subscription.cancel_at_period_end
+                  ? "Cancelando"
+                  : (statusLabel[subscription.status] ?? subscription.status)}
               </Badge>
             </CardTitle>
           </CardHeader>
@@ -114,16 +118,18 @@ export function PlansCheckout({
       </div>
 
       <div className="flex justify-center">
-        <div className="bg-muted inline-flex rounded-full p-1">
+        <div className="inline-flex rounded-full bg-muted p-1">
           <button
+            type="button"
             onClick={() => setCycle("monthly")}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium ${cycle === "monthly" ? "bg-background shadow" : "text-muted-foreground"}`}
+            className={`rounded-full px-4 py-1.5 font-medium text-sm ${cycle === "monthly" ? "bg-background shadow" : "text-muted-foreground"}`}
           >
             Mensal
           </button>
           <button
+            type="button"
             onClick={() => setCycle("yearly")}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium ${cycle === "yearly" ? "bg-background shadow" : "text-muted-foreground"}`}
+            className={`rounded-full px-4 py-1.5 font-medium text-sm ${cycle === "yearly" ? "bg-background shadow" : "text-muted-foreground"}`}
           >
             Anual <span className="text-primary">−20%</span>
           </button>
@@ -147,10 +153,12 @@ export function PlansCheckout({
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <div>
-                  <span className="text-3xl font-semibold tabular-nums">{isFree ? "Grátis" : brl(priceFor(p))}</span>
-                  {!isFree && <span className="text-muted-foreground text-sm">{cycle === "yearly" ? "/ano" : "/mês"}</span>}
+                  <span className="font-semibold text-3xl tabular-nums">{isFree ? "Grátis" : brl(priceFor(p))}</span>
+                  {!isFree && (
+                    <span className="text-muted-foreground text-sm">{cycle === "yearly" ? "/ano" : "/mês"}</span>
+                  )}
                   {cycle === "yearly" && !isFree && saving(p) > 0 && (
-                    <p className="text-primary mt-1 text-xs font-medium">Economize {brl(saving(p))}/ano</p>
+                    <p className="mt-1 font-medium text-primary text-xs">Economize {brl(saving(p))}/ano</p>
                   )}
                 </div>
 
@@ -167,7 +175,7 @@ export function PlansCheckout({
                 <ul className="flex flex-col gap-2">
                   {(p.features ?? []).map((f: string) => (
                     <li key={f} className="flex items-start gap-2 text-sm">
-                      <Check className="text-primary mt-0.5 size-4 shrink-0" />
+                      <Check className="mt-0.5 size-4 shrink-0 text-primary" />
                       <span>{f}</span>
                     </li>
                   ))}

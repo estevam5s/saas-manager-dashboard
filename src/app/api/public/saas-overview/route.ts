@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { getAllSaasMetrics } from "@/lib/saas-metrics-server";
+import { igualSeguro } from "@/lib/segredo";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const provided = url.searchParams.get("key") || (req.headers.get("authorization") || "").replace("Bearer ", "");
   const expected = process.env.SAAS_OVERVIEW_KEY || "";
-  if (!expected || provided !== expected) {
+  if (!igualSeguro(provided, expected)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: cors });
   }
 

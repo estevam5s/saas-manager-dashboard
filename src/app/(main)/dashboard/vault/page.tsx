@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { ehAdmin } from "@/lib/papel";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 import { VaultClient } from "./_components/vault-client";
@@ -56,9 +57,7 @@ export default async function VaultPage() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const isAdmin = !profile?.role || ["admin", "superadmin"].includes(profile.role);
-  if (!isAdmin) redirect("/dashboard/default");
+  if (!ehAdmin(user)) redirect("/dashboard/default");
 
   const admin = createAdminClient();
   const [{ data: products }, { data: envRows }, { data: infraRows }] = await Promise.all([

@@ -1,3 +1,4 @@
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -13,16 +14,20 @@ function deviceFromUA(ua: string): string {
 
 async function record(req: Request, params: URLSearchParams) {
   try {
+    if (!(await rateLimit(`track:${clientIp(req)}`, 60, 60_000)).ok) return;
     const h = req.headers;
+    const corta = (v: string | null, n: number) => (v ? v.slice(0, n) : null);
+    const slug = params.get("p") || params.get("slug") || "";
+    if (slug && !/^[a-z0-9._-]{1,80}$/i.test(slug)) return;
     const admin = createAdminClient();
     await admin.from("visits").insert({
-      product_slug: params.get("p") || params.get("slug") || null,
+      product_slug: slug || null,
       country: h.get("x-vercel-ip-country") || null,
       city: h.get("x-vercel-ip-city") ? decodeURIComponent(h.get("x-vercel-ip-city")!) : null,
       region: h.get("x-vercel-ip-country-region") || null,
       device: deviceFromUA(h.get("user-agent") || ""),
-      referrer: params.get("r") || h.get("referer") || null,
-      path: params.get("path") || null,
+      referrer: corta(params.get("r") || h.get("referer"), 300),
+      path: corta(params.get("path"), 200),
     });
   } catch {
     /* tracking nunca quebra o site cliente */

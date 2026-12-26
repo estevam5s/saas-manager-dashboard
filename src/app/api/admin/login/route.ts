@@ -1,5 +1,7 @@
 import { createClient as createSb } from "@supabase/supabase-js";
 
+import { ehAdmin } from "@/lib/papel";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -18,6 +20,8 @@ export function OPTIONS() {
 // POST { email, password } → valida no Supabase, exige papel admin, devolve token de sessão.
 // Usado pela CLI `saas` para autenticar com login e senha.
 export async function POST(req: Request) {
+  if (!(await rateLimit(`cli-login:${clientIp(req)}`, 8, 900_000)).ok)
+    return Response.json({ error: "muitas tentativas, espere 15 minutos" }, { status: 429, headers: cors });
   let body: any = {};
   try {
     body = await req.json();
@@ -39,13 +43,8 @@ export async function POST(req: Request) {
   }
 
   const admin = createAdminClient();
-  const { data: prof } = await admin
-    .from("profiles")
-    .select("role, name")
-    .eq("id", data.user.id)
-    .maybeSingle();
-  const isAdmin = (prof?.role || "") === "admin" || ((data.user.app_metadata as any)?.role || "") === "admin";
-  if (!isAdmin) {
+  const { data: prof } = await admin.from("profiles").select("role, name").eq("id", data.user.id).maybeSingle();
+  if (!ehAdmin(data.user)) {
     return Response.json({ error: "acesso restrito a administradores" }, { status: 403, headers: cors });
   }
 

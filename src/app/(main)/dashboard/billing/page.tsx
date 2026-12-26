@@ -1,3 +1,4 @@
+import { MeusDados } from "@/components/meus-dados";
 import { createClient } from "@/lib/supabase/server";
 
 import { PlansCheckout } from "./_components/plans-checkout";
@@ -17,6 +18,7 @@ export default async function Page() {
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">
       <PlansCheckout plans={plans ?? []} subscription={sub ?? null} currentPlanName={currentPlan?.name} />
+      <MeusDados />
     </div>
   );
 }
