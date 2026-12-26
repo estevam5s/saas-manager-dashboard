@@ -3,8 +3,11 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 import { customerRouteMinRank, rankOf } from "@/lib/plan-features";
+import { COOKIE_2FA, faltaSegundoFator } from "@/lib/segundo-fator";
 
 const LOGIN_PATH = "/auth/v1/login";
+// APIs que o site público usa e que não mostram dado do painel.
+const API_SEM_2FA = ["/api/2fa", "/api/public", "/api/track", "/api/feedback", "/api/webhook", "/api/telegram"];
 
 export async function middleware(request: NextRequest) {
   // Subdomínio da vitrine pública: vitrine.<domínio> serve o catálogo na raiz.
@@ -47,6 +50,17 @@ export async function middleware(request: NextRequest) {
   // Protege as rotas internas: sem sessão → login
   if (pathname.startsWith("/dashboard") && !user) {
     return NextResponse.redirect(new URL(LOGIN_PATH, request.url));
+  }
+
+  // Administrador só com a senha não abre o painel, não usa a API nem dispara ação do servidor.
+  const api = pathname.startsWith("/api/") && !API_SEM_2FA.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const painel = pathname.startsWith("/dashboard");
+  const acao = request.headers.has("next-action");
+  if (user && (api || painel || acao) && (await faltaSegundoFator(user, request.cookies.get(COOKIE_2FA)?.value))) {
+    if (!painel || acao) return NextResponse.json({ error: "Confirme o segundo fator em /2fa." }, { status: 403 });
+    const alvo = new URL("/2fa", request.url);
+    alvo.searchParams.set("redirect", pathname + request.nextUrl.search);
+    return NextResponse.redirect(alvo);
   }
 
   // Roteamento por papel + plano: admin tem acesso total; cliente acessa só o que o plano libera.

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
+
 import { BadgeCheck, Bell, CreditCard, LogOut } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -15,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { esquecerSegundoFator } from "@/lib/tfa";
 import { getInitials } from "@/lib/utils";
 
 type Account = { name: string; email: string; avatar: string; role: string };
@@ -25,12 +27,16 @@ export function AccountSwitcher(_props: { users?: unknown }) {
   const [user, setUser] = useState<Account>({ name: "Conta", email: "", avatar: "", role: "" });
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       const {
         data: { user: u },
       } = await supabase.auth.getUser();
       if (!u) return;
-      const { data: p } = await supabase.from("profiles").select("name,email,role,avatar_url").eq("id", u.id).maybeSingle();
+      const { data: p } = await supabase
+        .from("profiles")
+        .select("name,email,role,avatar_url")
+        .eq("id", u.id)
+        .maybeSingle();
       setUser({
         name: p?.name || u.email || "Conta",
         email: p?.email || u.email || "",
@@ -41,6 +47,7 @@ export function AccountSwitcher(_props: { users?: unknown }) {
   }, [supabase]);
 
   async function logout() {
+    await esquecerSegundoFator();
     await supabase.auth.signOut();
     router.push("/auth/v1/login");
     router.refresh();

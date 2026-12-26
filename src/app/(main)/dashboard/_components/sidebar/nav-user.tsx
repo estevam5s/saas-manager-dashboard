@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
+
 import { CircleUser, CreditCard, EllipsisVertical, LifeBuoy, LogOut } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { createClient } from "@/lib/supabase/client";
+import { esquecerSegundoFator } from "@/lib/tfa";
 import { getInitials } from "@/lib/utils";
 
 export function NavUser(_props: { user?: { name: string; email: string; avatar: string } }) {
@@ -26,17 +28,22 @@ export function NavUser(_props: { user?: { name: string; email: string; avatar: 
   const [user, setUser] = useState({ name: "Conta", email: "", avatar: "" });
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       const {
         data: { user: u },
       } = await supabase.auth.getUser();
       if (!u) return;
       const { data: p } = await supabase.from("profiles").select("name,email,avatar_url").eq("id", u.id).maybeSingle();
-      setUser({ name: p?.name || u.email || "Conta", email: p?.email || u.email || "", avatar: (p as any)?.avatar_url || "" });
+      setUser({
+        name: p?.name || u.email || "Conta",
+        email: p?.email || u.email || "",
+        avatar: (p as any)?.avatar_url || "",
+      });
     })();
   }, [supabase]);
 
   async function logout() {
+    await esquecerSegundoFator();
     await supabase.auth.signOut();
     router.push("/auth/v1/login");
     router.refresh();

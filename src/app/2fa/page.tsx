@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
-import { APP_NAME, hasValidProof, isAdminEmail, requestOtp, saveProof, verifyOtp } from "@/lib/tfa";
+import { APP_NAME, conferirCodigo, pedirCodigo } from "@/lib/tfa";
 
 // Página dedicada de 2FA (Telegram) para o admin. Autocontida e reutilizável.
 export default function TwoFactorPage() {
@@ -18,35 +18,31 @@ export default function TwoFactorPage() {
   const redirect = /^\/(?![/\\])/.test(pedido) ? pedido : "/dashboard/default";
 
   useEffect(() => {
-    void (async () => {
-      const supabase = createClient();
-      const { data } = await supabase.auth.getUser();
-      const email = data.user?.email;
-      // Não-admin ou prova válida → segue direto (não trava ninguém)
-      if (!isAdminEmail(email) || hasValidProof()) {
-        window.location.href = redirect;
-        return;
-      }
-      const res = await requestOtp(email ?? "");
-      if (res?.ok && res.challenge) {
-        setChallenge(res.challenge);
+    // Quem não é administrador, ou já confirmou, segue direto: é o servidor que diz.
+    void pedirCodigo().then((r) => {
+      if (r.liberado) window.location.href = redirect;
+      else if (r.desafio) {
+        setChallenge(r.desafio);
         setPhase("code");
       } else {
         setPhase("error");
-        setMsg("Não foi possível enviar o código agora. Recarregue a página para tentar de novo.");
+        setMsg(r.erro || "Não foi possível enviar o código agora. Recarregue a página para tentar de novo.");
       }
-    })();
+    });
   }, [redirect]);
 
   const verify = async () => {
     if (code.length !== 6) return;
     setBusy(true);
-    const r = await verifyOtp(challenge, code);
+    const r = await conferirCodigo(challenge, code);
     setBusy(false);
-    if (r?.ok && r.proof) {
-      saveProof(r.proof);
-      window.location.href = redirect;
-    } else setMsg("Código inválido ou expirado.");
+    if (r.liberado) window.location.href = redirect;
+    else setMsg(r.erro || "Código inválido ou vencido.");
+  };
+
+  const sair = async () => {
+    await createClient().auth.signOut();
+    window.location.href = "/auth/v1/login";
   };
 
   return (
@@ -83,6 +79,8 @@ export default function TwoFactorPage() {
           <>
             <input
               inputMode="numeric"
+              autoComplete="one-time-code"
+              aria-label="Código de 6 dígitos"
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
@@ -122,7 +120,26 @@ export default function TwoFactorPage() {
             </button>
           </>
         )}
-        {msg && <p style={{ color: "#f87171", fontSize: 13, marginTop: 10 }}>{msg}</p>}
+        {msg && (
+          <p role="alert" style={{ color: "#f87171", fontSize: 13, marginTop: 10 }}>
+            {msg}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={sair}
+          style={{
+            marginTop: 16,
+            background: "none",
+            border: "none",
+            color: "#9ca3af",
+            fontSize: 13,
+            textDecoration: "underline",
+            cursor: "pointer",
+          }}
+        >
+          Sair e usar outra conta
+        </button>
       </div>
     </div>
   );

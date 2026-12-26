@@ -1,14 +1,17 @@
+import { cookies } from "next/headers";
+
 import { createClient as createSb } from "@supabase/supabase-js";
 
 import { ehAdmin } from "@/lib/papel";
 import { igualSeguro } from "@/lib/segredo";
+import { CABECALHO_2FA, COOKIE_2FA, provaValida } from "@/lib/segundo-fator";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 // ── Autenticação da API admin ────────────────────────────────────────────────
 // Aceita DOIS modos, para servir tanto o painel quanto a CLI `saas`:
 //   1) Bearer <access_token> do Supabase (obtido no /api/admin/login com email+senha)
 //   2) x-admin-key / ?key= igual a ADMIN_CLI_KEY (ou SAAS_OVERVIEW_KEY como fallback)
-// Em ambos exige que o usuário/chave tenha papel de admin.
+// Em ambos exige papel de admin; nas sessões, também a prova do segundo fator (cabeçalho na CLI, cookie no painel).
 
 export type AdminIdentity = { mode: "session" | "key"; userId?: string; email?: string };
 
@@ -37,7 +40,7 @@ export async function authenticateAdmin(req: Request): Promise<AdminIdentity | n
       });
       const { data, error } = await sb.auth.getUser(bearer);
       if (error || !data.user) return null;
-      if (!ehAdmin(data.user)) return null;
+      if (!ehAdmin(data.user) || !(await provaValida(req.headers.get(CABECALHO_2FA), data.user.id))) return null;
       return { mode: "session", userId: data.user.id, email: data.user.email || undefined };
     } catch {
       return null;
@@ -50,7 +53,8 @@ export async function authenticateAdmin(req: Request): Promise<AdminIdentity | n
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (user && ehAdmin(user)) return { mode: "session", userId: user.id, email: user.email || undefined };
+    if (user && ehAdmin(user) && (await provaValida((await cookies()).get(COOKIE_2FA)?.value, user.id)))
+      return { mode: "session", userId: user.id, email: user.email || undefined };
   } catch {
     /* noop */
   }

@@ -130,8 +130,10 @@ const pause = () => ask(paint("\n  ↵ Enter para continuar ", C.gray));
 // ─────────────────────────── api ───────────────────────────
 async function api(pathname, { method = "GET", body, raw = false } = {}) {
   const headers = {};
-  if (cfg.token) headers["Authorization"] = `Bearer ${cfg.token}`;
-  else if (cfg.key) headers["x-admin-key"] = cfg.key;
+  if (cfg.token) {
+    headers["Authorization"] = `Bearer ${cfg.token}`;
+    if (cfg.prova) headers["x-prova-2fa"] = cfg.prova;
+  } else if (cfg.key) headers["x-admin-key"] = cfg.key;
   if (body) headers["Content-Type"] = "application/json";
   const res = await fetch(cfg.base + pathname, { method, headers, body: body ? JSON.stringify(body) : undefined });
   if (raw) return res;
@@ -168,14 +170,23 @@ async function doLogin() {
   const password = await askHidden("  Senha:  ");
   process.stdout.write(paint("\n  Autenticando…", C.gray));
   try {
-    const r = await fetch(cfg.base + "/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j?.error || "falha no login");
+    const entrar = async (extra = {}) => {
+      const r = await fetch(cfg.base + "/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, ...extra }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.error || "falha no login");
+      return j;
+    };
+    let j = await entrar();
+    if (j.precisa_codigo) {
+      const codigo = (await ask("\r  Código enviado no Telegram: ")).replace(/\D/g, "");
+      j = await entrar({ desafio: j.desafio, codigo });
+    }
     cfg.token = j.token;
+    cfg.prova = j.prova;
     cfg.user = j.user;
     cfg.key = undefined;
     saveCfg(cfg);
@@ -195,7 +206,7 @@ async function ensureAuth() {
       await api("/api/admin/overview");
       return true;
     } catch {
-      cfg.token = undefined;
+      cfg.token = cfg.prova = undefined;
       saveCfg(cfg);
     }
   }
@@ -673,11 +684,11 @@ async function configuracoes() {
     saveCfg(cfg);
   } else if (op === "2") {
     cfg.key = await ask("  admin key: ");
-    cfg.token = undefined;
+    cfg.token = cfg.prova = undefined;
     saveCfg(cfg);
   } else if (op === "3") await exportAllEnv();
   else if (op === "4") {
-    cfg.token = undefined;
+    cfg.token = cfg.prova = undefined;
     cfg.user = undefined;
     cfg.key = undefined;
     saveCfg(cfg);
@@ -746,7 +757,7 @@ async function menu() {
   } catch (e) {
     console.log(paint("\n  ✖ Erro: " + e.message, C.red));
     if (String(e.message).includes("unauthorized")) {
-      cfg.token = undefined;
+      cfg.token = cfg.prova = undefined;
       saveCfg(cfg);
       await ensureAuth();
     } else await pause();

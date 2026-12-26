@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { SmokeLogin, type SmokeLoginProvider } from "@/components/auth/smoke-login";
 import { createClient } from "@/lib/supabase/client";
-import { hasValidProof, isAdminEmail } from "@/lib/tfa";
 
 const DESTINO_PADRAO = "/dashboard/default";
 
@@ -24,11 +23,7 @@ function Login() {
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) return "E-mail ou senha inválidos.";
-    // O administrador confirma o segundo fator antes de abrir o painel.
-    if (isAdminEmail(email) && !hasValidProof()) {
-      router.push(`/2fa?redirect=${encodeURIComponent(destino)}`);
-      return;
-    }
+    // Se a conta pedir o segundo fator, o middleware manda para /2fa.
     router.replace(destino);
     router.refresh();
   }
