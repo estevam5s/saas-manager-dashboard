@@ -1,32 +1,43 @@
 "use client";
 
+// Chat de atendimento. O botão, o painel e as cores vêm do serviço central (portal-sistemas, pasta chat/),
+// e as mensagens caem no canal deste sistema no Chatwoot. Abrir de qualquer lugar, com texto pronto:
+// window.dispatchEvent(new CustomEvent("chat:abrir", { detail: "texto" }))
 import { useEffect } from "react";
 
 import { usePathname } from "next/navigation";
 
-import ChatwootLoader from "@/app/ChatwootLoader";
-import ChatWidgetMount from "@/components/ChatWidgetMount";
+const SCRIPT = "https://sistemas.estevamsouza.com.br/chat/saastra.js";
 
-// Os chats de suporte ficam só no site público. No painel, na vitrine, no login e no 2FA não aparecem.
+// O chat fica só no site público. No painel, na vitrine, no login e no 2FA não aparece.
 const SEM_CHAT = ["/dashboard", "/auth", "/2fa", "/vitrine", "/admin"];
 
-export default function SupportWidgets() {
-  const pathname = usePathname() || "/";
-  const oculto = SEM_CHAT.some((p) => pathname === p || pathname.startsWith(p + "/")) || pathname.endsWith("/vitrine");
+type Central = {
+  mostrar: () => void;
+  esconder: () => void;
+  identificar: (x: { nome?: string; email?: string }) => void;
+};
+const central = () => (window as unknown as { chatSistema?: Central }).chatSistema;
 
-  // O Chatwoot, uma vez carregado, continua na página: escondemos a bolha ao entrar no painel.
+export default function SupportWidgets({ nome, email }: { nome?: string; email?: string }) {
+  const caminho = usePathname() || "/";
+  const fica = !SEM_CHAT.some((p) => caminho === p || caminho.startsWith(`${p}/`)) && !caminho.endsWith("/vitrine");
   useEffect(() => {
-    const cw = (window as unknown as { $chatwoot?: { toggleBubbleVisibility?: (v: "show" | "hide") => void } })
-      .$chatwoot;
-    cw?.toggleBubbleVisibility?.(oculto ? "hide" : "show");
-    document.documentElement.toggleAttribute("data-sem-chat", oculto);
-  }, [oculto]);
-
-  if (oculto) return null;
-  return (
-    <>
-      <ChatWidgetMount appName="SaaS Manager" accent="#7c3aed" />
-      <ChatwootLoader />
-    </>
-  );
+    if (!fica) return;
+    const pronto = () => {
+      central()?.mostrar();
+      central()?.identificar({ nome, email });
+    };
+    if (central()) pronto();
+    else {
+      window.addEventListener("chat:pronto", pronto, { once: true });
+      if (!document.querySelector(`script[src="${SCRIPT}"]`))
+        document.body.append(Object.assign(document.createElement("script"), { src: SCRIPT, async: true }));
+    }
+    return () => {
+      window.removeEventListener("chat:pronto", pronto);
+      central()?.esconder();
+    };
+  }, [nome, email, fica]);
+  return null;
 }
