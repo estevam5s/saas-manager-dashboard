@@ -19,6 +19,7 @@ export default async function Page() {
         saasLimit={plan.saasLimit}
         saasUsed={plan.saasUsed}
         canAddSaas={plan.canAddSaas}
+        isAdmin={plan.isAdmin}
       />
     </div>
   );

@@ -1231,3 +1231,16 @@
     transform: none;
   }
 }
+
+.vt-rod nav button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vt-rod nav button:hover {
+  text-decoration: underline;
+}

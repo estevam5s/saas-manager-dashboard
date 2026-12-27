@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { ehAdmin } from "@/lib/papel";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!user || !ehAdmin(user)) return NextResponse.json({ error: "acesso restrito" }, { status: 403 });
 
   const { repo_url } = await req.json().catch(() => ({}));
   const parsed = repo_url ? parseRepo(repo_url) : null;

@@ -167,9 +167,9 @@ export const LEGAL: DocLegal[] = [
         h: "1. Visitando o site",
         p: ["Visitar as páginas públicas não grava cookie de anúncio nem de medição."],
         l: [
-          "A resposta ao aviso de cookies fica guardada no navegador para o aviso não voltar.",
+          "A resposta ao aviso de cookies fica guardada no navegador, com a data, para o aviso não voltar. Para mudar, use Preferências de cookies no rodapé.",
           "Tema claro ou escuro.",
-          "Código da conversa do chat, só se você abrir o chat.",
+          "Código da conversa do chat, só se você permitir o chat no aviso. Sem a permissão, o chat nem carrega.",
         ],
       },
       {

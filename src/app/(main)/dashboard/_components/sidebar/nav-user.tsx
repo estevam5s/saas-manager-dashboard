@@ -97,7 +97,9 @@ export function NavUser(_props: { user?: { name: string; email: string; avatar: 
                 <CreditCard />
                 Cobrança
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/dashboard/contact")}>
+              <DropdownMenuItem
+                onClick={() => window.open("mailto:contato@estevamsouza.com.br?subject=Suporte%20Saastra")}
+              >
                 <LifeBuoy />
                 Suporte
               </DropdownMenuItem>

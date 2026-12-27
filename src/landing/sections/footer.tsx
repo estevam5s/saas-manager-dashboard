@@ -5,6 +5,7 @@ import Link from "next/link";
 import { IconBrandGithub } from "@tabler/icons-react";
 import { ArrowUp } from "lucide-react";
 
+import { LinkCookies } from "@/components/cookie-consent";
 import Logo from "@/landing/components/logo";
 import { LEGAL_LINKS } from "@/lib/legal-links";
 
@@ -86,6 +87,11 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+              {col.title === "Documentos" && (
+                <li>
+                  <LinkCookies className="text-black/60 transition-colors hover:text-black" />
+                </li>
+              )}
             </ul>
           </div>
         ))}

@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { Moon, SunMedium } from "lucide-react";
 
+import { LinkCookies } from "@/components/cookie-consent";
 import { LEGAL_LINKS } from "@/lib/legal-links";
 
 function Tema() {
@@ -83,6 +84,7 @@ export function Rodape() {
               {nome}
             </Link>
           ))}
+          <LinkCookies />
         </nav>
       </div>
     </footer>

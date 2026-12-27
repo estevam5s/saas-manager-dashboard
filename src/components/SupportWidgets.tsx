@@ -3,9 +3,11 @@
 // Chat de atendimento. O botão, o painel e as cores vêm do serviço central (portal-sistemas, pasta chat/),
 // e as mensagens caem no canal deste sistema no Chatwoot. Abrir de qualquer lugar, com texto pronto:
 // window.dispatchEvent(new CustomEvent("chat:abrir", { detail: "texto" }))
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { usePathname } from "next/navigation";
+
+import { EV_MUDOU, lerConsentimento } from "@/lib/consentimento";
 
 const SCRIPT = "https://sistemas.estevamsouza.com.br/chat/saastra.js";
 
@@ -21,7 +23,16 @@ const central = () => (window as unknown as { chatSistema?: Central }).chatSiste
 
 export default function SupportWidgets({ nome, email }: { nome?: string; email?: string }) {
   const caminho = usePathname() || "/";
-  const fica = !SEM_CHAT.some((p) => caminho === p || caminho.startsWith(`${p}/`)) && !caminho.endsWith("/vitrine");
+  const [deixou, setDeixou] = useState(false);
+  useEffect(() => {
+    const ler = () => setDeixou(!!lerConsentimento()?.chat);
+    ler();
+    window.addEventListener(EV_MUDOU, ler);
+    return () => window.removeEventListener(EV_MUDOU, ler);
+  }, []);
+  // O chat só carrega para quem deixou, no aviso de cookies.
+  const fica =
+    deixou && !SEM_CHAT.some((p) => caminho === p || caminho.startsWith(`${p}/`)) && !caminho.endsWith("/vitrine");
   useEffect(() => {
     if (!fica) return;
     const pronto = () => {

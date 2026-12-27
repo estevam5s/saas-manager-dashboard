@@ -1,4 +1,3 @@
-import { FeedbackWidget } from "@/components/feedback-widget";
 import LenisProvider from "@/landing/providers/lenis";
 import CTA from "@/landing/sections/cta";
 import FAQ from "@/landing/sections/faq";
@@ -27,7 +26,6 @@ export default function Home() {
           <CTA />
           <Footer />
         </div>
-        <FeedbackWidget />
       </main>
     </LenisProvider>
   );

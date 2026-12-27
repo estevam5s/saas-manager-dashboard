@@ -1,10 +1,14 @@
 import { authenticateAdmin, unauthorized } from "@/lib/admin-auth";
+import { lerCopias } from "@/lib/copias";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-key" };
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-key",
+};
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: cors });
 }
@@ -29,8 +33,6 @@ export async function GET(req: Request) {
 
   const vpsBase = process.env.VPS_AGENT_URL;
   const vpsToken = process.env.VPS_AGENT_TOKEN;
-  const backupBase = process.env.BACKUP_API_URL;
-  const backupToken = process.env.BACKUP_API_TOKEN;
   const vpsHeaders: Record<string, string> = vpsToken
     ? { Authorization: `Bearer ${vpsToken}`, "x-agent-token": vpsToken }
     : {};
@@ -38,7 +40,7 @@ export async function GET(req: Request) {
   const [metrics, docker, backups] = await Promise.all([
     vpsBase ? safeJson(`${vpsBase}/metrics`, vpsHeaders) : Promise.resolve(null),
     vpsBase ? safeJson(`${vpsBase}/docker/ps`, vpsHeaders) : Promise.resolve(null),
-    backupBase ? safeJson(`${backupBase}/api/list`, backupToken ? { Authorization: `Bearer ${backupToken}` } : {}) : Promise.resolve(null),
+    lerCopias(),
   ]);
 
   // Verificação de estabilidade da VPS: avalia CPU/RAM/disco contra limiares.
@@ -77,10 +79,15 @@ export async function GET(req: Request) {
       docker: docker
         ? { available: true, containers: docker.containers ?? docker ?? [] }
         : { available: false, containers: [] },
-      backups: backups
-        ? { available: true, items: backups.items ?? backups ?? [] }
-        : { available: false, items: [] },
-      configured: { vps: !!vpsBase, backups: !!backupBase, n8n: !!process.env.N8N_API_URL },
+      backups: {
+        available: !!backups.dados,
+        // Formato que a CLI lê: bancos do último dia primeiro, depois o código dos sistemas.
+        items: [
+          ...(backups.dados?.bancos?.dias[0]?.arquivos ?? []).map((a) => ({ name: a.nome, size_bytes: a.bytes })),
+          ...(backups.dados?.sistemas ?? []).map((c) => ({ name: c.id, size_bytes: c.bytes })),
+        ],
+      },
+      configured: { vps: !!vpsBase, backups: !!process.env.BACKUP_API_URL, n8n: !!process.env.N8N_API_URL },
     },
     { headers: cors },
   );

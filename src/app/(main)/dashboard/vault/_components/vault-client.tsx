@@ -1,547 +1,829 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useRouter } from "next/navigation";
+
 import {
-  Eye, EyeOff, Copy, Check, Database, CreditCard, Globe, Clock, CheckCircle2,
-  AlertTriangle, Loader2, Search, KeyRound, ShieldAlert, Server, Bot, Boxes,
-  ExternalLink, Lock, Unlock, RefreshCw, Cpu, Landmark, Zap, PackageSearch, ChevronDown,
+  Check,
+  CircleCheck,
+  CircleX,
+  Copy,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  ShieldCheck,
+  Trash2,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { GRUPOS, rotulo } from "@/lib/cofre";
 import { cn } from "@/lib/utils";
 
-type KV = { k: string; v: string };
-type Sys = {
-  id: string; slug: string; name: string; category?: string | null;
-  supabase_ref?: string | null; repo_url?: string | null; stripe_account?: string | null; vercel_url?: string | null;
-  creds: { supabase: KV[]; stripe: KV[]; oauth: KV[]; turnstile: KV[] };
-  hasToken: boolean;
+type Chave = {
+  id: string;
+  chave: string;
+  grupo: string;
+  segredo: boolean;
+  valor: string;
+  em: string | null;
+  inutil: boolean;
 };
-type InfraRow = {
-  category: string; service: string; label: string; value: string;
-  kind: "secret" | "info" | "url"; url: string | null; sort: number;
+export type SistemaCofre = {
+  id: string;
+  slug: string;
+  nome: string;
+  area: string;
+  url: string | null;
+  icone: string | null;
+  ref: string | null;
+  chaves: Chave[];
 };
-type CronResult = {
-  hasToken?: boolean; jobs?: any[]; count?: number; active?: number;
-  ok?: boolean; note?: string; error?: string;
+export type InfraCofre = {
+  id: string;
+  categoria: string;
+  servico: string;
+  rotulo: string;
+  segredo: boolean;
+  valor: string;
+  url: string | null;
 };
-type StripeProduct = { id: string; name: string; prices: { id: string; label: string; nickname?: string | null }[] };
-type StripeResult = {
-  hasKey?: boolean; livemode?: boolean; count?: number; priceCount?: number;
-  products?: StripeProduct[]; note?: string; error?: string;
+export type AcessoCofre = { id: string; action: string; detail: string | null; created_at: string };
+type Teste = { chave: string; estado: "ok" | "recusada" | "sem_resposta"; nota: string };
+type Rotinas = { count?: number; active?: number; note?: string; error?: string };
+type Produtos = {
+  count?: number;
+  priceCount?: number;
+  note?: string;
+  error?: string;
+  products?: { id: string; name: string; prices: { id: string; label: string }[] }[];
 };
 
-const LABEL: Record<string, string> = {
-  SUPABASE_URL: "URL", SUPABASE_ANON_KEY: "Anon key", SUPABASE_SERVICE_ROLE_KEY: "Service role",
-  SUPABASE_SERVICE_ROLE: "Service role", SUPABASE_ACCESS_TOKEN: "Token (sbp_)", SUPABASE_MGMT_TOKEN: "Token (sbp_)",
-  SUPABASE_LOGIN: "Login", SUPABASE_PASSWORD: "Senha", SUPABASE_REF: "Ref",
-  STRIPE_SECRET_KEY: "Secret (sk)", STRIPE_PUBLISHABLE_KEY: "Publishable (pk)",
-  STRIPE_RESTRICTED_KEY: "Restricted (rk)", STRIPE_WEBHOOK_SECRET: "Webhook (whsec)",
-  GOOGLE_CLIENT_ID: "Google · Client ID", GOOGLE_CLIENT_SECRET: "Google · Secret",
-  GITHUB_CLIENT_ID: "GitHub · Client ID", GITHUB_CLIENT_SECRET: "GitHub · Secret",
-  FACEBOOK_CLIENT_ID: "Facebook · Client ID", FACEBOOK_CLIENT_SECRET: "Facebook · Secret",
-  MICROSOFT_CLIENT_ID: "Microsoft · Client ID", MICROSOFT_CLIENT_SECRET: "Microsoft · Secret",
-  TURNSTILE_SITE_KEY: "Site Key (pública)", TURNSTILE_SECRET_KEY: "Secret Key",
-};
-const keyLabel = (k: string) => {
-  const s = k.replace(/^NEXT_PUBLIC_|^VITE_|^REACT_APP_/, "");
-  return LABEL[s] ?? s;
-};
-
-// Provedores OAuth — cada um com suas chaves (Client ID + Secret), para exibir
-// as credenciais SEPARADAS por provedor no cofre.
-const OAUTH_PROVIDERS: { name: string; color: string; idKeys: string[]; secretKeys: string[] }[] = [
-  { name: "Google", color: "#4285F4", idKeys: ["GOOGLE_CLIENT_ID", "NEXT_PUBLIC_GOOGLE_CLIENT_ID"], secretKeys: ["GOOGLE_CLIENT_SECRET"] },
-  { name: "GitHub", color: "#8b98a9", idKeys: ["GITHUB_CLIENT_ID", "NEXT_PUBLIC_GITHUB_CLIENT_ID"], secretKeys: ["GITHUB_CLIENT_SECRET"] },
-  { name: "Facebook", color: "#1877F2", idKeys: ["FACEBOOK_CLIENT_ID", "NEXT_PUBLIC_FACEBOOK_CLIENT_ID"], secretKeys: ["FACEBOOK_CLIENT_SECRET", "FACEBOOK_APP_SECRET"] },
-  { name: "Microsoft", color: "#00A4EF", idKeys: ["MICROSOFT_CLIENT_ID", "AZURE_CLIENT_ID"], secretKeys: ["MICROSOFT_CLIENT_SECRET", "AZURE_CLIENT_SECRET"] },
+const SEGUNDOS = 30;
+const NOMES = [
+  "SUPABASE_URL",
+  "SUPABASE_REF",
+  "SUPABASE_ANON_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "SUPABASE_ACCESS_TOKEN",
+  "STRIPE_APP",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_RESTRICTED_KEY",
+  "STRIPE_PUBLISHABLE_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  "GITHUB_CLIENT_ID",
+  "GITHUB_CLIENT_SECRET",
+  "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+  "TURNSTILE_SECRET_KEY",
 ];
+const ACOES: Record<string, string> = {
+  "cofre.viu": "viu",
+  "cofre.copiou": "copiou",
+  "cofre.criou": "guardou",
+  "cofre.trocou": "trocou",
+  "cofre.apagou": "apagou",
+};
 
-function Secret({ label, value, revealAll }: { label: string; value: string; revealAll: boolean }) {
-  const [show, setShow] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const visible = show || revealAll;
-  const masked = value.length > 14 ? `${value.slice(0, 6)}…${value.slice(-4)}` : "••••••";
-  const copy = async () => {
-    await navigator.clipboard.writeText(value);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1400);
-  };
+async function pedir<T>(url: string, method: string, corpo?: unknown): Promise<T> {
+  const r = await fetch(url, {
+    method,
+    headers: corpo ? { "Content-Type": "application/json" } : undefined,
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Não deu certo. Tente de novo.");
+  return j as T;
+}
+const falha = (e: unknown) => toast.error(e instanceof Error ? e.message : "Não deu certo.");
+
+function Valor({
+  id,
+  origem,
+  segredo,
+  valor,
+  url,
+}: {
+  id: string;
+  origem: "sistema" | "infra";
+  segredo: boolean;
+  valor: string;
+  url?: string | null;
+}) {
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const relogio = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(relogio.current), []);
+  // Sai da tela sozinho, e na hora se a pessoa trocar de aba.
+  useEffect(() => {
+    if (aberto == null) return;
+    const some = () => document.hidden && setAberto(null);
+    document.addEventListener("visibilitychange", some);
+    return () => document.removeEventListener("visibilitychange", some);
+  }, [aberto]);
+
+  const buscar = (acao: "ver" | "copiar") =>
+    pedir<{ valor: string }>("/api/vault/valor", "POST", { origem, id, acao }).then((r) => r.valor);
+  async function ver() {
+    clearTimeout(relogio.current);
+    if (aberto != null) return setAberto(null);
+    setOcupado(true);
+    try {
+      setAberto(await buscar("ver"));
+      relogio.current = setTimeout(() => setAberto(null), SEGUNDOS * 1000);
+    } catch (e) {
+      falha(e);
+    } finally {
+      setOcupado(false);
+    }
+  }
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(segredo ? (aberto ?? (await buscar("copiar"))) : valor);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 1500);
+    } catch (e) {
+      falha(e);
+    }
+  }
+  const icone =
+    "grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-hidden hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <div className="group/secret flex items-center justify-between gap-2 border-b py-1.5 text-xs last:border-0">
-      <span className="text-muted-foreground shrink-0">{label}</span>
-      <span className="flex min-w-0 items-center gap-1.5">
-        <code className={cn("truncate font-mono transition-colors", !visible && "text-muted-foreground")}>{visible ? value : masked}</code>
-        <button onClick={() => setShow((s) => !s)} className="text-muted-foreground hover:text-foreground shrink-0 opacity-60 transition-opacity group-hover/secret:opacity-100" title={visible ? "ocultar" : "revelar"}>
-          {visible ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-        </button>
-        <button onClick={copy} className="text-muted-foreground hover:text-foreground shrink-0 opacity-60 transition-opacity group-hover/secret:opacity-100" title="copiar">
-          <AnimatePresence mode="wait" initial={false}>
-            {copied ? (
-              <motion.span key="ok" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}>
-                <Check className="size-3.5 text-emerald-500" />
-              </motion.span>
+    <span className="flex min-w-0 items-center gap-0.5">
+      {url ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-w-0 items-center gap-1 text-[13px] hover:underline"
+        >
+          <span className="truncate font-mono">{valor.replace(/^https?:\/\//, "")}</span>
+          <ExternalLink className="size-3 shrink-0" aria-hidden />
+        </a>
+      ) : (
+        <code
+          className={cn(
+            "min-w-0 font-mono text-[13px]",
+            aberto ? "select-all break-all" : "truncate",
+            segredo && !aberto && "text-muted-foreground",
+          )}
+        >
+          {aberto ?? valor}
+        </code>
+      )}
+      <span className="ml-auto flex shrink-0">
+        {segredo && (
+          <button
+            type="button"
+            onClick={ver}
+            disabled={ocupado}
+            className={icone}
+            aria-label={aberto ? "Esconder" : "Mostrar por 30 segundos"}
+            title={aberto ? "Esconder" : "Mostrar por 30 segundos"}
+          >
+            {ocupado ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : aberto ? (
+              <EyeOff className="size-4" />
             ) : (
-              <motion.span key="copy" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}>
-                <Copy className="size-3.5" />
-              </motion.span>
+              <Eye className="size-4" />
             )}
-          </AnimatePresence>
+          </button>
+        )}
+        <button type="button" onClick={copiar} className={icone} aria-label="Copiar" title="Copiar">
+          {copiado ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
         </button>
       </span>
-    </div>
+    </span>
   );
 }
 
-function CronBadge({ data, loading, onCheck, hasRef }: { data: CronResult | null; loading: boolean; onCheck: () => void; hasRef: boolean }) {
-  if (!hasRef) return <span className="text-muted-foreground text-xs">sem Supabase</span>;
-  if (loading) return <span className="text-muted-foreground inline-flex items-center gap-1 text-xs"><Loader2 className="size-3.5 animate-spin" /> checando…</span>;
-  if (!data) return (
-    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onCheck}>
-      <Clock className="mr-1 size-3.5" /> Verificar crons
-    </Button>
-  );
-  if (data.error || data.hasToken === false) {
-    return (
-      <button onClick={onCheck} className="inline-flex items-center gap-1 text-xs text-amber-600 hover:underline" title="tentar de novo">
-        <AlertTriangle className="size-3.5" /> {data.note || data.error || "sem token"}
-      </button>
-    );
-  }
-  if (data.note) {
-    return <span className="text-muted-foreground inline-flex items-center gap-1 text-xs" title={data.note}><Clock className="size-3.5" /> sem pg_cron</span>;
-  }
-  const ok = data.ok;
+function Selo({ t }: { t?: Teste }) {
+  if (!t) return null;
+  const cor =
+    t.estado === "ok"
+      ? "text-emerald-700 dark:text-emerald-400"
+      : t.estado === "recusada"
+        ? "text-red-700 dark:text-red-400"
+        : "text-amber-700 dark:text-amber-400";
+  const Icone = t.estado === "ok" ? CircleCheck : CircleX;
   return (
-    <button
-      onClick={onCheck}
-      className={cn("inline-flex items-center gap-1 text-xs", ok ? "text-emerald-600" : "text-amber-600")}
-      title={(data.jobs || []).map((j: any) => `${j.jobname} · ${j.schedule}${j.active ? "" : " (inativa)"}`).join("\n") || "clique p/ atualizar"}
-    >
-      {ok ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
-      {data.active}/{data.count} crons {ok ? "ok" : "ativas"}
-    </button>
+    <span className={cn("inline-flex items-center gap-1 text-[12px]", cor)}>
+      <Icone className="size-3.5" aria-hidden /> {t.nota}
+    </span>
   );
 }
 
-function StripeProducts({ data, loading, onCheck }: { data: StripeResult | null; loading: boolean; onCheck: () => void }) {
-  const [open, setOpen] = useState(false);
-  if (loading) return <span className="text-muted-foreground inline-flex items-center gap-1 text-xs"><Loader2 className="size-3.5 animate-spin" /> consultando Stripe…</span>;
-  if (!data) return (
-    <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={onCheck}>
-      <PackageSearch className="mr-1 size-3" /> Verificar produtos
-    </Button>
+type Edicao = { produto: string; chave: string; troca: boolean };
+
+export function VaultClient({
+  sistemas,
+  infra,
+  acessos,
+}: {
+  sistemas: SistemaCofre[];
+  infra: InfraCofre[];
+  acessos: AcessoCofre[];
+}) {
+  const router = useRouter();
+  const [aba, setAba] = useState<"sistemas" | "infra" | "acessos">("sistemas");
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<"todos" | "problema" | "vazios">("todos");
+  const [escolhido, setEscolhido] = useState(() => (sistemas.find((s) => s.chaves.length) ?? sistemas[0])?.id ?? "");
+  const [testes, setTestes] = useState<Record<string, Teste[]>>({});
+  const [andamento, setAndamento] = useState<{ n: number; de: number } | null>(null);
+  const [testando, setTestando] = useState<string | null>(null);
+  const [extra, setExtra] = useState<Record<string, { rotinas?: Rotinas; produtos?: Produtos }>>({});
+  const [edicao, setEdicao] = useState<Edicao | null>(null);
+  const [valorNovo, setValorNovo] = useState("");
+  const [gravando, setGravando] = useState(false);
+  const [apagar, setApagar] = useState<Chave | null>(null);
+
+  const ruins = useCallback((id: string) => (testes[id] ?? []).filter((t) => t.estado === "recusada").length, [testes]);
+  const termo = busca.trim().toLowerCase();
+  const lista = sistemas.filter(
+    (s) =>
+      (!termo ||
+        `${s.nome} ${s.area} ${s.ref ?? ""} ${s.chaves.map((c) => c.chave).join(" ")}`.toLowerCase().includes(termo)) &&
+      (filtro === "todos" || (filtro === "problema" ? ruins(s.id) > 0 : s.chaves.length === 0)),
   );
-  if (data.error || data.hasKey === false) {
-    return (
-      <button onClick={onCheck} className="inline-flex items-center gap-1 text-xs text-amber-600 hover:underline" title="tentar de novo">
-        <AlertTriangle className="size-3.5" /> {data.note || data.error}
-      </button>
-    );
+  const atual = sistemas.find((s) => s.id === escolhido);
+  const comChaves = sistemas.filter((s) => s.chaves.length);
+  const totalChaves = sistemas.reduce((t, s) => t + s.chaves.length, 0);
+  const recusadas = sistemas.reduce((t, s) => t + ruins(s.id), 0);
+  const testados = Object.keys(testes).length;
+
+  async function testar(id: string) {
+    const r = await pedir<{ testes: Teste[] }>("/api/vault/testar", "POST", { produto: id });
+    setTestes((t) => ({ ...t, [id]: r.testes }));
   }
-  const n = data.count ?? 0;
+  async function testarUm(id: string) {
+    setTestando(id);
+    await testar(id).catch(falha);
+    setTestando(null);
+  }
+  async function testarTodos() {
+    const fila = comChaves.map((s) => s.id);
+    const de = fila.length;
+    let n = 0;
+    let erros = 0;
+    setAndamento({ n, de });
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        for (let id = fila.shift(); id; id = fila.shift()) {
+          await testar(id).catch(() => erros++);
+          setAndamento({ n: ++n, de });
+        }
+      }),
+    );
+    setAndamento(null);
+    if (erros) toast.error(`${erros} sistemas não puderam ser testados.`);
+  }
+  async function consultar(s: SistemaCofre, qual: "rotinas" | "produtos") {
+    setTestando(`${s.id}-${qual}`);
+    const url =
+      qual === "rotinas" ? `/api/vault/cron?ref=${s.ref}&productId=${s.id}` : `/api/vault/stripe?productId=${s.id}`;
+    const r = await fetch(url)
+      .then((x) => x.json())
+      .catch(() => ({ error: "não respondeu" }));
+    setExtra((e) => ({ ...e, [s.id]: { ...e[s.id], [qual]: r } }));
+    setTestando(null);
+  }
+  async function gravar() {
+    if (!edicao) return;
+    setGravando(true);
+    try {
+      await pedir("/api/vault/chave", "POST", {
+        produto: edicao.produto,
+        chave: edicao.chave.trim(),
+        valor: valorNovo,
+      });
+      toast.success(edicao.troca ? "Chave trocada no cofre." : "Chave guardada.");
+      setTestes(({ [edicao.produto]: _, ...resto }) => resto);
+      setEdicao(null);
+      setValorNovo("");
+      router.refresh();
+    } catch (e) {
+      falha(e);
+    } finally {
+      setGravando(false);
+    }
+  }
+  async function confirmarApagar() {
+    if (!apagar) return;
+    try {
+      await pedir("/api/vault/chave", "DELETE", { id: apagar.id });
+      toast.success("Chave apagada do cofre.");
+      setApagar(null);
+      router.refresh();
+    } catch (e) {
+      falha(e);
+    }
+  }
+
+  const categorias = [...new Set(infra.map((i) => i.categoria))];
+  const infraVista = infra.filter(
+    (i) => !termo || `${i.categoria} ${i.servico} ${i.rotulo}`.toLowerCase().includes(termo),
+  );
+
   return (
-    <div className="flex min-w-0 flex-col items-start gap-1">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className={cn("inline-flex items-center gap-1 text-xs", n > 0 ? "text-emerald-600" : "text-amber-600")}
-        title={n > 0 ? "ver produtos e valores" : "nenhum produto ativo nesta conta"}
-      >
-        {n > 0 ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
-        {n} produto{n === 1 ? "" : "s"} · {data.priceCount ?? 0} preço{(data.priceCount ?? 0) === 1 ? "" : "s"}
-        {n > 0 && <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} />}
-      </button>
-      <AnimatePresence>
-        {open && n > 0 && (
-          <motion.ul
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="bg-muted/40 w-full overflow-hidden rounded-md border px-2 py-1 text-left"
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-semibold text-2xl tracking-tight">Cofre</h1>
+          <p className="mt-1 max-w-prose text-muted-foreground text-sm">
+            As chaves dos sistemas e da VPS. Cada valor é pedido ao servidor um por vez, some em {SEGUNDOS} segundos e
+            deixa registro.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={testarTodos} disabled={!!andamento}>
+            {andamento ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+            {andamento ? `Testando ${andamento.n}/${andamento.de}` : "Testar todas as chaves"}
+          </Button>
+          <Button
+            onClick={() => {
+              setValorNovo("");
+              setEdicao({ produto: escolhido, chave: "", troca: false });
+            }}
           >
-            {(data.products ?? []).map((p) => (
-              <li key={p.id} className="flex items-baseline justify-between gap-2 border-b py-1 text-[11px] last:border-0">
-                <span className="min-w-0 truncate font-medium">{p.name}</span>
-                <span className="text-muted-foreground shrink-0 text-right font-mono">
-                  {p.prices.length ? p.prices.map((pr) => pr.label).join(" · ") : "sem preço ativo"}
-                </span>
-              </li>
-            ))}
-          </motion.ul>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
+            <Plus className="size-4" /> Guardar chave
+          </Button>
+        </div>
+      </header>
 
-const SECTION_META = [
-  { key: "supabase" as const, label: "Supabase", icon: Database, color: "text-emerald-500" },
-  { key: "stripe" as const, label: "Stripe", icon: CreditCard, color: "text-violet-500" },
-  { key: "oauth" as const, label: "OAuth (Google · GitHub · FB · MS)", icon: Globe, color: "text-sky-500" },
-  { key: "turnstile" as const, label: "Cloudflare Turnstile (anti-bot)", icon: ShieldAlert, color: "text-orange-500" },
-];
-
-const INFRA_ICON: Record<string, any> = {
-  "VPS Contabo": Server, EasyPanel: Boxes, "Serviços": Cpu, "Bots Telegram": Bot, "Supabase Central (VPS)": Database,
-};
-
-export function VaultClient({ systems, infra, stats }: { systems: Sys[]; infra: InfraRow[]; stats: { systems: number; creds: number; tokens: number; infra: number } }) {
-  const [q, setQ] = useState("");
-  const [cat, setCat] = useState<string | null>(null);
-  const [revealAll, setRevealAll] = useState(false);
-  const [cron, setCron] = useState<Record<string, CronResult | null>>({});
-  const [loading, setLoading] = useState<Record<string, boolean>>({});
-  const [checkingAll, setCheckingAll] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [stripe, setStripe] = useState<Record<string, StripeResult | null>>({});
-  const [stripeLoading, setStripeLoading] = useState<Record<string, boolean>>({});
-  const [checkingAllStripe, setCheckingAllStripe] = useState(false);
-  const [stripeProgress, setStripeProgress] = useState(0);
-
-  const categories = useMemo(
-    () => [...new Set(systems.map((s) => s.category).filter(Boolean))].sort() as string[],
-    [systems],
-  );
-
-  const filtered = systems.filter((s) => {
-    if (cat && s.category !== cat) return false;
-    if (!q) return true;
-    const t = q.toLowerCase();
-    return s.name.toLowerCase().includes(t) || s.slug.includes(t) || (s.category ?? "").toLowerCase().includes(t) || (s.supabase_ref ?? "").includes(t);
-  });
-
-  async function checkOne(s: Sys): Promise<void> {
-    if (!s.supabase_ref) return;
-    setLoading((l) => ({ ...l, [s.id]: true }));
-    try {
-      const r = await fetch(`/api/vault/cron?ref=${s.supabase_ref}&productId=${s.id}`);
-      const d = await r.json();
-      setCron((c) => ({ ...c, [s.id]: d }));
-    } catch {
-      setCron((c) => ({ ...c, [s.id]: { error: "falha na requisição" } }));
-    }
-    setLoading((l) => ({ ...l, [s.id]: false }));
-  }
-
-  async function checkAll() {
-    setCheckingAll(true);
-    setProgress(0);
-    const targets = systems.filter((s) => s.supabase_ref);
-    let done = 0;
-    const CONCURRENCY = 6;
-    const queue = [...targets];
-    await Promise.all(
-      Array.from({ length: CONCURRENCY }, async () => {
-        while (queue.length) {
-          const s = queue.shift()!;
-          await checkOne(s);
-          done += 1;
-          setProgress(Math.round((done / targets.length) * 100));
-        }
-      }),
-    );
-    setCheckingAll(false);
-  }
-
-  async function checkStripeOne(s: Sys): Promise<void> {
-    setStripeLoading((l) => ({ ...l, [s.id]: true }));
-    try {
-      const r = await fetch(`/api/vault/stripe?productId=${s.id}`);
-      const d = await r.json();
-      setStripe((c) => ({ ...c, [s.id]: d }));
-    } catch {
-      setStripe((c) => ({ ...c, [s.id]: { error: "falha na requisição" } }));
-    }
-    setStripeLoading((l) => ({ ...l, [s.id]: false }));
-  }
-
-  async function checkAllStripe() {
-    setCheckingAllStripe(true);
-    setStripeProgress(0);
-    const targets = systems.filter((s) => s.creds.stripe.length > 0);
-    let done = 0;
-    const CONCURRENCY = 6;
-    const queue = [...targets];
-    await Promise.all(
-      Array.from({ length: CONCURRENCY }, async () => {
-        while (queue.length) {
-          const s = queue.shift()!;
-          await checkStripeOne(s);
-          done += 1;
-          setStripeProgress(Math.round((done / targets.length) * 100));
-        }
-      }),
-    );
-    setCheckingAllStripe(false);
-  }
-
-  const stripeSummary = useMemo(() => {
-    const vals = Object.values(stripe).filter(Boolean) as StripeResult[];
-    if (!vals.length) return null;
-    return {
-      products: vals.reduce((a, v) => a + (v.count ?? 0), 0),
-      empty: vals.filter((v) => !v.error && v.hasKey !== false && (v.count ?? 0) === 0).length,
-      err: vals.filter((v) => v.error || v.hasKey === false).length,
-    };
-  }, [stripe]);
-
-  const cronSummary = useMemo(() => {
-    const vals = Object.values(cron).filter(Boolean) as CronResult[];
-    if (!vals.length) return null;
-    return {
-      ok: vals.filter((v) => v.ok).length,
-      warn: vals.filter((v) => !v.ok && !v.error && v.hasToken !== false).length,
-      err: vals.filter((v) => v.error || v.hasToken === false).length,
-    };
-  }, [cron]);
-
-  const infraByCategory = useMemo(() => {
-    const map = new Map<string, Map<string, InfraRow[]>>();
-    for (const r of infra) {
-      if (!map.has(r.category)) map.set(r.category, new Map());
-      const svc = map.get(r.category)!;
-      if (!svc.has(r.service)) svc.set(r.service, []);
-      svc.get(r.service)!.push(r);
-    }
-    return map;
-  }, [infra]);
-
-  const tiles = [
-    { icon: Landmark, label: "Sistemas SaaS", value: stats.systems, hint: "produtos no gerenciador" },
-    { icon: KeyRound, label: "Credenciais", value: stats.creds, hint: "chaves guardadas" },
-    { icon: Zap, label: "Tokens sbp_", value: `${stats.tokens}/${stats.systems}`, hint: "prontos p/ checar crons" },
-    { icon: Server, label: "Infra & VPS", value: stats.infra, hint: "itens de infraestrutura" },
-  ];
-
-  return (
-    <div className="@container/main flex flex-col gap-4 md:gap-6">
-      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-        <h1 className="flex items-center gap-2 text-2xl tracking-tight"><KeyRound className="size-6" /> Cofre de credenciais</h1>
-        <p className="text-muted-foreground text-sm">
-          Supabase, Stripe, OAuth e Cloudflare Turnstile de cada SaaS + toda a infraestrutura (VPS Contabo, EasyPanel, serviços, bots) e o status das cron jobs.
-        </p>
-      </motion.div>
-
-      {/* stats */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map((t, i) => (
-          <motion.div key={t.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.06 }}>
-            <Card className="relative overflow-hidden">
-              <div className="from-primary/10 pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent" />
-              <CardContent className="flex items-center gap-3 p-4">
-                <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
-                  <t.icon className="size-5" />
-                </span>
-                <div className="min-w-0 leading-tight">
-                  <p className="text-xl font-bold tracking-tight">{t.value}</p>
-                  <p className="text-muted-foreground truncate text-xs">{t.label}</p>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[22px] border bg-border lg:grid-cols-4">
+        {[
+          ["Sistemas com chaves", `${comChaves.length} de ${sistemas.length}`],
+          ["Chaves guardadas", String(totalChaves)],
+          ["Recusadas no teste", testados ? String(recusadas) : "teste ainda não feito"],
+          ["Itens de infraestrutura", String(infra.length)],
+        ].map(([k, v]) => (
+          <div key={k} className="bg-card p-5">
+            <dt className="text-[13px] text-muted-foreground">{k}</dt>
+            <dd
+              className={cn(
+                "mt-1.5 font-semibold tracking-tight",
+                /\d/.test(v) ? "font-mono text-2xl tabular-nums" : "text-[15px] text-muted-foreground",
+              )}
+            >
+              {v}
+            </dd>
+          </div>
         ))}
+      </dl>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Parte do cofre" className="inline-flex rounded-full border bg-card p-0.5">
+          {(
+            [
+              ["sistemas", "Sistemas"],
+              ["infra", "VPS e serviços"],
+              ["acessos", "Quem abriu"],
+            ] as const
+          ).map(([k, nome]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={aba === k}
+              onClick={() => setAba(k)}
+              className={cn(
+                "min-h-9 rounded-full px-4 font-medium text-[13px]",
+                aba === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {nome}
+            </button>
+          ))}
+        </div>
+        {aba !== "acessos" && (
+          <div className="relative w-full sm:ml-auto sm:w-72">
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              aria-label="Buscar no cofre"
+              placeholder="Sistema, serviço ou chave"
+              className="pl-9"
+            />
+          </div>
+        )}
       </div>
 
-      <Card className="border-amber-500/40 bg-amber-500/5">
-        <CardContent className="flex items-center gap-3 py-3 text-sm">
-          <ShieldAlert className="size-5 shrink-0 text-amber-500" />
-          Área restrita ao admin. Credenciais mascaradas por padrão — nunca compartilhe esta tela.
-          <Button size="sm" variant={revealAll ? "default" : "outline"} className="ml-auto h-7 shrink-0 text-xs" onClick={() => setRevealAll((r) => !r)}>
-            {revealAll ? <Unlock className="mr-1 size-3.5" /> : <Lock className="mr-1 size-3.5" />}
-            {revealAll ? "Ocultar tudo" : "Revelar tudo"}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Tabs defaultValue="saas">
-        <TabsList>
-          <TabsTrigger value="saas"><Landmark className="mr-1.5 size-4" /> SaaS ({systems.length})</TabsTrigger>
-          <TabsTrigger value="infra"><Server className="mr-1.5 size-4" /> VPS & Infra ({infra.length})</TabsTrigger>
-        </TabsList>
-
-        {/* ── aba SaaS ── */}
-        <TabsContent value="saas" className="mt-4 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative max-w-sm flex-1 basis-56">
-              <Search className="text-muted-foreground absolute left-3 top-1/2 size-4 -translate-y-1/2" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar por nome, slug, ref…" className="pl-9" />
-            </div>
-            <Button size="sm" variant="outline" onClick={checkAll} disabled={checkingAll}>
-              {checkingAll ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <RefreshCw className="mr-1.5 size-4" />}
-              {checkingAll ? `Verificando… ${progress}%` : "Verificar todas as crons"}
-            </Button>
-            <Button size="sm" variant="outline" onClick={checkAllStripe} disabled={checkingAllStripe}>
-              {checkingAllStripe ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <PackageSearch className="mr-1.5 size-4" />}
-              {checkingAllStripe ? `Consultando… ${stripeProgress}%` : "Verificar produtos Stripe"}
-            </Button>
-            {cronSummary && (
-              <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-2 text-xs">
-                <Badge variant="outline" className="border-emerald-500/40 text-emerald-600">{cronSummary.ok} ok</Badge>
-                <Badge variant="outline" className="border-amber-500/40 text-amber-600">{cronSummary.warn} atenção</Badge>
-                <Badge variant="outline" className="border-red-500/40 text-red-600">{cronSummary.err} erro</Badge>
-              </motion.div>
-            )}
-            {stripeSummary && (
-              <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-2 text-xs">
-                <Badge variant="outline" className="border-violet-500/40 text-violet-600">{stripeSummary.products} produtos Stripe</Badge>
-                {stripeSummary.empty > 0 && <Badge variant="outline" className="border-amber-500/40 text-amber-600">{stripeSummary.empty} sem produtos</Badge>}
-                {stripeSummary.err > 0 && <Badge variant="outline" className="border-red-500/40 text-red-600">{stripeSummary.err} erro</Badge>}
-              </motion.div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            <button onClick={() => setCat(null)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", !cat ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
-              Todas ({systems.length})
-            </button>
-            {categories.map((c) => (
-              <button key={c} onClick={() => setCat(cat === c ? null : c)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", cat === c ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
-                {c}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
-            <AnimatePresence mode="popLayout">
-              {filtered.map((s, i) => (
-                <motion.div
-                  key={s.id}
-                  layout
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.97 }}
-                  transition={{ duration: 0.22, delay: Math.min(i * 0.02, 0.3) }}
+      {aba === "sistemas" && (
+        <div className="grid items-start gap-4 lg:grid-cols-[17rem_1fr]">
+          <nav
+            aria-label="Sistemas"
+            className="rounded-[22px] border bg-card p-2 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
+          >
+            <div className="flex gap-1 p-1 pb-2 text-[12px]">
+              {(
+                [
+                  ["todos", "Todos"],
+                  ["problema", "Recusadas"],
+                  ["vazios", "Sem chave"],
+                ] as const
+              ).map(([k, nome]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={filtro === k}
+                  onClick={() => setFiltro(k)}
+                  className={cn(
+                    "min-h-8 rounded-full px-3",
+                    filtro === k ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground",
+                  )}
                 >
-                  <Card className="hover:border-primary/40 h-full transition-colors">
-                    <CardContent className="flex h-full flex-col gap-3 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="flex items-center gap-1.5 font-semibold">
-                            {s.name}
-                            {s.vercel_url && (
-                              <a href={s.vercel_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground" title="abrir app">
-                                <ExternalLink className="size-3.5" />
-                              </a>
-                            )}
-                          </p>
-                          <p className="text-muted-foreground truncate text-xs">
-                            {s.category} · <span className="font-mono">{s.supabase_ref ?? "sem supabase"}</span>
-                          </p>
-                        </div>
-                        <CronBadge data={cron[s.id] ?? null} loading={!!loading[s.id]} onCheck={() => checkOne(s)} hasRef={!!s.supabase_ref} />
-                      </div>
-
-                      <div className="flex flex-wrap gap-1">
-                        <Badge variant={s.hasToken ? "secondary" : "outline"} className={cn("text-[10px]", s.hasToken && "text-emerald-600")}>
-                          {s.hasToken ? "token sbp_ ✓" : "sem token sbp_"}
-                        </Badge>
-                        {s.stripe_account && <Badge variant="outline" className="text-[10px]">Stripe: {s.stripe_account}</Badge>}
-                      </div>
-
-                      {SECTION_META.map(({ key, label, icon: Icon, color }) => (
-                        <div key={key}>
-                          <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold"><Icon className={cn("size-3.5", color)} /> {label}</p>
-                          {key === "oauth" ? (
-                            // OAuth: um cartão SEPARADO por provedor (Google · GitHub · Facebook · Microsoft)
-                            <div className="grid gap-2 sm:grid-cols-2">
-                              {OAUTH_PROVIDERS.map((prov) => {
-                                const find = (keys: string[]) => s.creds.oauth.find((c) => keys.includes(c.k));
-                                const id = find(prov.idKeys);
-                                const secret = find(prov.secretKeys);
-                                const has = !!(id || secret);
-                                return (
-                                  <div key={prov.name} className="rounded-lg border bg-muted/30 p-2.5" style={{ borderLeft: `3px solid ${prov.color}` }}>
-                                    <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold">
-                                      <span className="inline-block size-2 rounded-full" style={{ background: prov.color }} />
-                                      {prov.name}
-                                    </p>
-                                    {has ? (
-                                      <>
-                                        {id && <Secret label="Client ID" value={id.v} revealAll={revealAll} />}
-                                        {secret && <Secret label="Client Secret" value={secret.v} revealAll={revealAll} />}
-                                      </>
-                                    ) : (
-                                      <p className="text-muted-foreground text-[11px]">— não configurado</p>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : s.creds[key].length ? (
-                            s.creds[key].map((c) => <Secret key={c.k} label={keyLabel(c.k)} value={c.v} revealAll={revealAll} />)
-                          ) : (
-                            <p className="text-muted-foreground text-xs">— não salvo</p>
-                          )}
-                          {key === "stripe" && s.creds.stripe.length > 0 && (
-                            <div className="mt-1.5">
-                              <StripeProducts data={stripe[s.id] ?? null} loading={!!stripeLoading[s.id]} onCheck={() => checkStripeOne(s)} />
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                </motion.div>
+                  {nome}
+                </button>
               ))}
-            </AnimatePresence>
-          </div>
-          {filtered.length === 0 && <p className="text-muted-foreground py-10 text-center text-sm">Nenhum SaaS encontrado para o filtro.</p>}
-        </TabsContent>
+            </div>
+            <ul className="max-lg:max-h-72 max-lg:overflow-y-auto">
+              {lista.map((s) => (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => setEscolhido(s.id)}
+                    aria-current={s.id === escolhido || undefined}
+                    className={cn(
+                      "flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                      s.id === escolhido ? "bg-muted font-medium" : "hover:bg-muted/60",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{s.nome}</span>
+                    {ruins(s.id) > 0 ? (
+                      <span className="text-[12px] text-red-700 dark:text-red-400">
+                        {ruins(s.id)} recusada{ruins(s.id) > 1 && "s"}
+                      </span>
+                    ) : (
+                      <span className="font-mono text-[12px] text-muted-foreground tabular-nums">
+                        {s.chaves.length || "vazio"}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+              {lista.length === 0 && (
+                <li className="px-3 py-6 text-center text-muted-foreground text-sm">
+                  {filtro === "problema" && !testados ? "Teste as chaves primeiro." : "Nenhum sistema aqui."}
+                </li>
+              )}
+            </ul>
+          </nav>
 
-        {/* ── aba VPS & Infra ── */}
-        <TabsContent value="infra" className="mt-4 flex flex-col gap-4">
-          {[...infraByCategory.entries()].map(([category, services], ci) => {
-            const Icon = INFRA_ICON[category] ?? Server;
-            return (
-              <motion.div key={category} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: ci * 0.05 }}>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2 text-base"><Icon className="size-4" /> {category}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-                    {[...services.entries()].map(([service, rows]) => (
-                      <div key={service}>
-                        <p className="mb-1 text-xs font-semibold">{service}</p>
-                        {rows.map((r) =>
-                          r.kind === "secret" ? (
-                            <Secret key={r.label} label={r.label} value={r.value} revealAll={revealAll} />
+          {atual && (
+            <section aria-label={atual.nome} className="min-w-0 rounded-[22px] border bg-card p-5">
+              <header className="flex flex-wrap items-center gap-3">
+                <div className="mr-auto min-w-0">
+                  <h2 className="font-semibold text-xl tracking-tight">{atual.nome}</h2>
+                  <p className="text-[13px] text-muted-foreground">
+                    {atual.area}
+                    {atual.url && (
+                      <>
+                        {", "}
+                        <a
+                          href={atual.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline-offset-2 hover:underline"
+                        >
+                          {atual.url.replace(/^https?:\/\//, "")}
+                        </a>
+                      </>
+                    )}
+                  </p>
+                </div>
+                {atual.chaves.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => testarUm(atual.id)}
+                    disabled={testando === atual.id}
+                  >
+                    {testando === atual.id ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <ShieldCheck className="size-4" />
+                    )}{" "}
+                    Testar chaves
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setValorNovo("");
+                    setEdicao({ produto: atual.id, chave: "", troca: false });
+                  }}
+                >
+                  <Plus className="size-4" /> Guardar chave
+                </Button>
+              </header>
+
+              {atual.chaves.length === 0 && (
+                <p className="mt-6 rounded-2xl bg-muted p-5 text-sm">
+                  Nenhuma chave guardada para este sistema. As chaves dele podem estar só no painel da hospedagem ou no
+                  .env do projeto.
+                </p>
+              )}
+
+              {GRUPOS.map((g) => {
+                const chaves = atual.chaves.filter((c) => c.grupo === g.id);
+                if (!chaves.length) return null;
+                const x = extra[atual.id];
+                return (
+                  <div key={g.id} className="mt-6">
+                    <h3 className="mb-1 font-medium text-[13px] text-muted-foreground">{g.nome}</h3>
+                    <ul className="divide-y border-y">
+                      {chaves.map((c) => (
+                        <li key={c.id} className="grid items-center gap-x-4 py-1.5 md:grid-cols-[15rem_1fr_auto]">
+                          <span className="text-sm">
+                            {rotulo(c.chave)}
+                            <span className="block">
+                              <Selo t={testes[atual.id]?.find((t) => t.chave === c.chave)} />
+                            </span>
+                          </span>
+                          {c.inutil ? (
+                            <span className="py-2 text-[13px] text-amber-700 dark:text-amber-400">
+                              Foi guardado cifrado pela Vercel e não serve. Cole o valor original em Trocar.
+                            </span>
                           ) : (
-                            <div key={r.label} className="flex items-center justify-between gap-2 border-b py-1.5 text-xs last:border-0">
-                              <span className="text-muted-foreground shrink-0">{r.label}</span>
-                              {r.kind === "url" || r.url ? (
-                                <a href={r.url ?? r.value} target="_blank" rel="noopener noreferrer" className="text-primary inline-flex min-w-0 items-center gap-1 hover:underline">
-                                  <span className="truncate font-mono">{r.value.replace(/^https?:\/\//, "")}</span>
-                                  <ExternalLink className="size-3 shrink-0" />
-                                </a>
-                              ) : (
-                                <span className="flex min-w-0 items-center gap-1.5">
-                                  <span className="truncate text-right font-mono">{r.value}</span>
-                                  <button onClick={() => navigator.clipboard.writeText(r.value)} className="text-muted-foreground hover:text-foreground shrink-0" title="copiar">
-                                    <Copy className="size-3" />
-                                  </button>
-                                </span>
-                              )}
-                            </div>
-                          ),
+                            <Valor
+                              id={c.id}
+                              origem="sistema"
+                              segredo={c.segredo}
+                              valor={c.valor}
+                              url={/^https?:\/\//.test(c.valor) ? c.valor : null}
+                            />
+                          )}
+                          <span className="flex max-md:hidden">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setValorNovo("");
+                                setEdicao({ produto: atual.id, chave: c.chave, troca: true });
+                              }}
+                              aria-label={`Trocar ${rotulo(c.chave)}`}
+                              title="Trocar"
+                              className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              <Pencil className="size-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setApagar(c)}
+                              aria-label={`Apagar ${rotulo(c.chave)}`}
+                              title="Apagar"
+                              className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive"
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {g.id === "supabase" && atual.ref && (
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-[13px]">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => consultar(atual, "rotinas")}
+                          disabled={testando === `${atual.id}-rotinas`}
+                        >
+                          {testando === `${atual.id}-rotinas` && <Loader2 className="size-4 animate-spin" />} Ver
+                          rotinas agendadas
+                        </Button>
+                        {x?.rotinas && (
+                          <span className="text-muted-foreground">
+                            {x.rotinas.error ||
+                              x.rotinas.note ||
+                              `${x.rotinas.active} de ${x.rotinas.count} rotinas ativas`}
+                          </span>
                         )}
                       </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              </motion.div>
+                    )}
+                    {g.id === "stripe" && (
+                      <div className="mt-2 text-[13px]">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => consultar(atual, "produtos")}
+                          disabled={testando === `${atual.id}-produtos`}
+                        >
+                          {testando === `${atual.id}-produtos` && <Loader2 className="size-4 animate-spin" />} Ver
+                          produtos e preços
+                        </Button>
+                        {x?.produtos && (x.produtos.error || x.produtos.note || !x.produtos.count) && (
+                          <span className="ml-3 text-muted-foreground">
+                            {x.produtos.error || x.produtos.note || "Nenhum produto ativo nesta conta."}
+                          </span>
+                        )}
+                        {!!x?.produtos?.count && (
+                          <ul className="mt-2 divide-y rounded-2xl bg-muted px-4">
+                            {x.produtos.products?.map((p) => (
+                              <li key={p.id} className="flex flex-wrap justify-between gap-x-4 py-2">
+                                <span>{p.name}</span>
+                                <span className="font-mono text-muted-foreground tabular-nums">
+                                  {p.prices.map((v) => v.label).join(", ") || "sem preço ativo"}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
+        </div>
+      )}
+
+      {aba === "infra" && (
+        <div className="flex flex-col gap-3">
+          {categorias.map((c, i) => {
+            const itens = infraVista.filter((x) => x.categoria === c);
+            if (!itens.length) return null;
+            return (
+              <details
+                key={`${c}-${termo ? "busca" : "tudo"}`}
+                open={!!termo || i < 3}
+                className="group rounded-[22px] border bg-card"
+              >
+                <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-5 font-medium">
+                  <span className="flex-1">{c}</span>
+                  <span className="font-mono text-[12px] text-muted-foreground">{itens.length}</span>
+                </summary>
+                <ul className="divide-y border-t px-5">
+                  {itens.map((x) => (
+                    <li key={x.id} className="grid items-center gap-x-4 py-1.5 md:grid-cols-[15rem_1fr]">
+                      <span className="text-sm">
+                        {x.servico}
+                        <span className="block text-[13px] text-muted-foreground">{x.rotulo}</span>
+                      </span>
+                      <Valor id={x.id} origem="infra" segredo={x.segredo} valor={x.valor} url={x.url} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
             );
           })}
-        </TabsContent>
-      </Tabs>
+          {infraVista.length === 0 && (
+            <p className="py-10 text-center text-muted-foreground text-sm">Nada encontrado.</p>
+          )}
+        </div>
+      )}
 
-      <p className="text-muted-foreground text-xs">
-        Fontes: <code>saas_env_vars</code> (sincronizado do <code>CREDENCIAIS-SAAS.md</code>) e <code>vault_infra</code> (dados da VPS). Verificação de crons via Supabase Management API com o token sbp_ de cada projeto.
-      </p>
+      {aba === "acessos" && (
+        <section className="rounded-[22px] border bg-card px-5">
+          {acessos.length === 0 ? (
+            <p className="py-10 text-center text-muted-foreground text-sm">
+              Ninguém abriu nenhuma chave desde que o registro começou.
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {acessos.map((a) => {
+                const [quem, ...oque] = (a.detail ?? "").split(": ");
+                return (
+                  <li key={a.id} className="flex flex-wrap justify-between gap-x-4 py-3 text-sm">
+                    <span>
+                      <span className="font-medium">{quem}</span> {ACOES[a.action] ?? a.action} {oque.join(": ")}
+                    </span>
+                    <time dateTime={a.created_at} className="text-muted-foreground" suppressHydrationWarning>
+                      {new Date(a.created_at).toLocaleString("pt-BR", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                        timeZone: "America/Sao_Paulo",
+                      })}
+                    </time>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <Dialog open={!!edicao} onOpenChange={(v) => !v && setEdicao(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{edicao?.troca ? `Trocar ${rotulo(edicao.chave)}` : "Guardar chave"}</DialogTitle>
+            <DialogDescription>
+              Muda só o que está no cofre. O sistema continua com a chave que está na hospedagem dele até você trocar lá
+              também.
+            </DialogDescription>
+          </DialogHeader>
+          {edicao && (
+            <form
+              id="form-chave"
+              className="flex flex-col gap-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void gravar();
+              }}
+            >
+              {!edicao.troca && (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="ck-sis">Sistema</Label>
+                    <select
+                      id="ck-sis"
+                      value={edicao.produto}
+                      onChange={(e) => setEdicao({ ...edicao, produto: e.target.value })}
+                      className="h-9 rounded-md border bg-background px-3 text-sm"
+                    >
+                      {sistemas.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="ck-nome">Nome da variável</Label>
+                    <Input
+                      id="ck-nome"
+                      list="ck-nomes"
+                      required
+                      autoComplete="off"
+                      value={edicao.chave}
+                      onChange={(e) => setEdicao({ ...edicao, chave: e.target.value.toUpperCase() })}
+                      placeholder="STRIPE_SECRET_KEY"
+                      className="font-mono"
+                    />
+                    <datalist id="ck-nomes">
+                      {NOMES.map((n) => (
+                        <option key={n} value={n} />
+                      ))}
+                    </datalist>
+                  </div>
+                </>
+              )}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="ck-valor">Valor</Label>
+                <Textarea
+                  id="ck-valor"
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  rows={3}
+                  value={valorNovo}
+                  onChange={(e) => setValorNovo(e.target.value)}
+                  className="break-all font-mono text-[13px]"
+                />
+              </div>
+            </form>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEdicao(null)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="form-chave" disabled={gravando}>
+              {gravando && <Loader2 className="size-4 animate-spin" />} Guardar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!apagar} onOpenChange={(v) => !v && setApagar(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Apagar {apagar && rotulo(apagar.chave)}?</DialogTitle>
+            <DialogDescription>
+              Sai do cofre e não dá para desfazer. A chave continua valendo no serviço: para cancelar de verdade,
+              revogue lá.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setApagar(null)}>
+              Manter
+            </Button>
+            <Button variant="destructive" onClick={confirmarApagar}>
+              Apagar do cofre
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -38,13 +38,15 @@ O **catálogo e centro de comando** dos SaaS: cadastra cada produto (domínio, p
 ## ✨ Funcionalidades
 
 - **Vitrine pública** — catálogo com prévia da landing, categorias, busca ⌘K e detalhe (`/vitrine`, `/vitrine/[slug]`)
-- **Dashboard** — métricas do portfólio (`/dashboard`)
-- **Produtos** — cadastro dos SaaS: domínio, plano, logo, métricas (`/dashboard/products`)
-- **Ofertas e contato** — (`/dashboard/offers`, `/dashboard/contact`)
-- **Calendário** — agenda com FullCalendar (`/dashboard/calendar`)
-- **Chat e e-mail** — (`/chat`, `/mail`)
-- **Vitrines por usuário** — (`/[user]/vitrine`, `/[user]/projetos`)
-- **Agentes e papéis** — (`/api/agents`, `/api/roles`)
+- **Visão geral**: blocos com receita, visitas, disponibilidade, assinaturas e alertas, sempre com dados reais (`/dashboard/default`). O administrador vê a carteira; cada cliente vê só os próprios sistemas, pela regra do banco
+- **Produtos**: cadastro dos SaaS e auditoria de segurança da página inicial, um a um ou todos (`/dashboard/products`, `src/lib/auditoria.ts`)
+- **Backups**: código dos sistemas para baixar e bancos copiados a cada noite, lidos do serviço `copias` da VPS (`/dashboard/backups`, repositório `backup-noturno`)
+- **Cofre**: chaves dos sistemas e da VPS. A tela recebe só a máscara; cada valor é pedido um por vez, some em 30 segundos e fica registrado em `saas_logs` (`/dashboard/vault`)
+- **Portfólio**: repositórios do GitHub com sincronização; o que virou privado sai da vitrine (`/dashboard/portfolio`)
+- **Ofertas, campanhas, faturas e CRM**: (`/dashboard/offers`, `/dashboard/campaigns`, `/dashboard/invoice`, `/dashboard/crm`)
+- **Vitrines por usuário**: (`/[user]/vitrine`, `/[user]/projetos`)
+- **Menu lateral**: abre ao passar o mouse e some ao sair; o pino no topo deixa fixo
+- **Cookies**: aviso com escolha em `src/components/cookie-consent.tsx`; o chat só carrega com permissão
 
 ## 🖼️ Vitrine e prévias
 
@@ -55,17 +57,19 @@ A vitrine lê os produtos de `saas_products` (nome, domínio, categoria, `image_
 - **Next.js** (App Router, RSC) · **React** · **TypeScript**
 - **Tailwind CSS** + **Radix UI** + **@base-ui/react** + **cmdk**
 - **Supabase** (`@supabase/ssr`, Postgres, Auth, RLS, Storage)
-- **Stripe** · **@tanstack/react-table** · **@fullcalendar/react** · **@dnd-kit** · **Recharts**
+- **Stripe** · **@tanstack/react-table** · **@dnd-kit** · **Recharts**
 - **Vercel** (deploy) · screenshots via thum.io + Storage
 
 ## 🧭 Rotas principais
 
 - **Vitrine (external)**: `/vitrine`, `/vitrine/[slug]`, `/projetos`, `/[user]/vitrine`, `/[user]/projetos`, `/admin/vitrine`
-- **Dashboard (main)**: `/dashboard`, `/dashboard/products`, `/dashboard/offers`, `/dashboard/contact`, `/dashboard/calendar`, `/chat`, `/mail`
+- **Dashboard (main)**: `/dashboard`, `/dashboard/products`, `/dashboard/default`, `/dashboard/offers`, `/dashboard/backups`, `/dashboard/vault`, `/dashboard/portfolio`
 - **Auth**: `/auth/v1/login`, `/auth/v1/register`, `/auth/v2/login`, `/auth/v2/register`, `/2fa`
-- **API**: `/api/webhook`, `/api/offers`, `/api/portal`, `/api/track`, `/api/refresh-metrics`, `/api/refresh-metrics-cache`, `/api/calendar`, `/api/agents`, `/api/roles`, `/api/checkout`, `/api/telegram`, `/api/portfolio`, `/api/vitrine/refresh`
+- **API**: `/api/webhook`, `/api/offers`, `/api/portal`, `/api/track`, `/api/refresh-metrics`, `/api/refresh-metrics-cache`, `/api/roles`, `/api/checkout`, `/api/telegram`, `/api/portfolio`, `/api/vitrine/refresh`
 
 ## 🔐 Variáveis de ambiente
+
+`BACKUP_API_URL` e `BACKUP_API_TOKEN` apontam para o serviço `copias` da VPS.
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=...

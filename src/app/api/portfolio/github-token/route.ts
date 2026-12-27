@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { ehAdmin } from "@/lib/papel";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ async function currentUser() {
 // GET — informa se o usuário já salvou um token (sem expor o valor)
 export async function GET() {
   const user = await currentUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!user || !ehAdmin(user)) return NextResponse.json({ error: "acesso restrito" }, { status: 403 });
   const admin = createAdminClient();
   const { data } = await admin.from("profiles").select("github_token, username").eq("id", user.id).maybeSingle();
   return NextResponse.json({ hasToken: !!data?.github_token, username: data?.username || null });
@@ -24,12 +25,16 @@ export async function GET() {
 // POST — salva o token do GitHub do usuário; valida no GitHub antes
 export async function POST(req: Request) {
   const user = await currentUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!user || !ehAdmin(user)) return NextResponse.json({ error: "acesso restrito" }, { status: 403 });
   const { token, username } = await req.json().catch(() => ({}));
   const admin = createAdminClient();
 
   const patch: Record<string, unknown> = {};
-  if (username !== undefined) patch.username = String(username).trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  if (username !== undefined)
+    patch.username = String(username)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "");
 
   if (token) {
     const r = await fetch("https://api.github.com/user", {

@@ -258,6 +258,9 @@ html {
   scroll-behavior: smooth;
 }
 
+.landing-saas [id] {
+  scroll-margin-top: 88px;
+}
 .landing-saas {
   --background: #ffffff;
   --foreground: #707070;

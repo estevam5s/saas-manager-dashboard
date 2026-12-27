@@ -82,7 +82,7 @@ export function AccountSwitcher(_props: { users?: unknown }) {
             <CreditCard />
             Cobrança
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => router.push("/dashboard/contact")}>
+          <DropdownMenuItem onClick={() => window.open("mailto:contato@estevamsouza.com.br?subject=Suporte%20Saastra")}>
             <Bell />
             Suporte
           </DropdownMenuItem>

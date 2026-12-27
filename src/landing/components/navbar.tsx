@@ -9,6 +9,7 @@ import { AnimatePresence } from "motion/react";
 import * as motion from "motion/react-m";
 
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 import Logo from "./logo";
 import { Button } from "./ui/button";
@@ -49,6 +50,14 @@ export default function Navbar() {
     };
   }, [isOpen]);
 
+  const [rolou, setRolou] = useState(false);
+  useEffect(() => {
+    const ver = () => setRolou(window.scrollY > 12);
+    ver();
+    window.addEventListener("scroll", ver, { passive: true });
+    return () => window.removeEventListener("scroll", ver);
+  }, []);
+
   const toggleMenu = () => {
     setIsOpen(!isOpen);
   };
@@ -58,60 +67,79 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="flex h-fit w-full items-center justify-between py-4">
-      {/* Logo */}
-      <Link href="/" title="Início" id="Logo">
-        <Logo />
-      </Link>
-
-      {/* desktop menu */}
-      <div className="hidden items-center justify-center gap-5 md:flex">
-        {/* Nav Links */}
-        <ul className="flex select-none items-center justify-center gap-5 font-medium text-black text-link">
-          {settings.navLinks.map((link) => (
-            <li key={link.name}>
-              <Link href={link.href} title={link.name} className="capitalize transition-all hover:opacity-80">
-                {link.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-
-        {/* Call To Action */}
-        {loggedIn ? (
-          <Link href="/dashboard/default" title="Dashboard">
-            <Button>Ir para o Dashboard</Button>
-          </Link>
-        ) : (
-          <>
-            <Link
-              href={settings.login.href}
-              title={settings.login.content}
-              className="font-medium capitalize transition-all hover:opacity-80"
-            >
-              {settings.login.content}
-            </Link>
-            <Link href={settings.cta.href} title={settings.cta.content}>
-              <Button className="capitalize">{settings.cta.content}</Button>
-            </Link>
-          </>
+    <>
+      {/* Fixa no topo: acompanha a rolagem e ganha fundo assim que a página sai do começo. */}
+      <div
+        className={cn(
+          "fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-300",
+          rolou
+            ? "border-black/10 bg-white/85 shadow-[0_8px_30px_-18px_rgba(0,0,0,0.35)] backdrop-blur-md"
+            : "border-transparent bg-white/0",
         )}
-      </div>
-
-      {/* mobile only - burger menu icon */}
-      <motion.div
-        initial={{ scale: 1, y: 0 }}
-        whileTap={{ scale: 0.8 }}
-        transition={{ duration: 0.3 }}
-        className="flex cursor-pointer bg-white text-black shadow-none md:hidden"
-        onClick={toggleMenu}
-        aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
-        aria-expanded={isOpen}
-        role="button"
       >
-        {!isOpen && <AlignJustify size={20} />}
-        {isOpen && <X size={20} />}
-      </motion.div>
+        <nav
+          aria-label="Principal"
+          className={cn(
+            "mx-auto flex h-fit w-full max-w-5xl items-center justify-between px-4 transition-[padding] duration-300 xl:px-0",
+            rolou ? "py-2.5" : "py-4",
+          )}
+        >
+          {/* Logo */}
+          <Link href="/" title="Início" id="Logo">
+            <Logo />
+          </Link>
+
+          {/* desktop menu */}
+          <div className="hidden items-center justify-center gap-5 md:flex">
+            {/* Nav Links */}
+            <ul className="flex select-none items-center justify-center gap-5 font-medium text-black text-link">
+              {settings.navLinks.map((link) => (
+                <li key={link.name}>
+                  <Link href={link.href} title={link.name} className="capitalize transition-all hover:opacity-80">
+                    {link.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            {/* Call To Action */}
+            {loggedIn ? (
+              <Link href="/dashboard/default" title="Dashboard">
+                <Button>Ir para o Dashboard</Button>
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href={settings.login.href}
+                  title={settings.login.content}
+                  className="font-medium capitalize transition-all hover:opacity-80"
+                >
+                  {settings.login.content}
+                </Link>
+                <Link href={settings.cta.href} title={settings.cta.content}>
+                  <Button className="capitalize">{settings.cta.content}</Button>
+                </Link>
+              </>
+            )}
+          </div>
+
+          {/* mobile only - burger menu icon */}
+          <motion.div
+            initial={{ scale: 1, y: 0 }}
+            whileTap={{ scale: 0.8 }}
+            transition={{ duration: 0.3 }}
+            className="flex size-11 cursor-pointer items-center justify-center text-black md:hidden"
+            onClick={toggleMenu}
+            aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={isOpen}
+            role="button"
+          >
+            {!isOpen && <AlignJustify size={20} />}
+            {isOpen && <X size={20} />}
+          </motion.div>
+        </nav>
+      </div>
+      <div aria-hidden className="h-[72px]" />
 
       {/* mobile only - menu container with AnimatePresence for exit animations */}
       <AnimatePresence>
@@ -183,6 +211,6 @@ export default function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </nav>
+    </>
   );
 }

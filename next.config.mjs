@@ -45,7 +45,7 @@ const nextConfig = {
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data: https://fonts.gstatic.com",
-          "connect-src 'self' https://sistemas.estevamsouza.com.br https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.github.com https://secsaas-gateway.vercel.app https://saas-backup.ucpvkj.easypanel.host",
+          "connect-src 'self' https://sistemas.estevamsouza.com.br https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.github.com https://secsaas-gateway.vercel.app",
           "frame-src https://js.stripe.com https://hooks.stripe.com",
           "frame-ancestors 'self'",
           "base-uri 'self'",

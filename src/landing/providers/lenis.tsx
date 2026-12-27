@@ -9,7 +9,7 @@ import FollowCursor from "@/landing/components/followCursor";
 export default function LenisProvider({ children }: { children: React.ReactNode }) {
   return (
     <LazyMotion features={domAnimation}>
-      <ReactLenis root options={{ duration: 1.3 }}>
+      <ReactLenis root options={{ duration: 1.3, anchors: { offset: -88 } }}>
         <BlurEffect />
         <FollowCursor />
         {children}

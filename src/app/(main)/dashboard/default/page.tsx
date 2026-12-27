@@ -1,26 +1,23 @@
+import { lerPainel } from "@/lib/painel-server";
 import { getCurrentPlan } from "@/lib/plan";
 
-import { ExtraCharts } from "./_components/extra-charts";
+import { Bento } from "./_components/bento";
 import { GrowthInsights } from "./_components/growth-insights";
-import { MetricCards } from "./_components/metric-cards";
-import { OperacaoSistemas } from "./_components/operacao-sistemas";
-import { RevenueChartSection } from "./_components/revenue-chart-section";
-import { SaasActivity } from "./_components/saas-activity";
 import { SaasMetricsTable } from "./_components/saas-metrics-table";
-import { SaasProducts } from "./_components/saas-products";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Visão geral" };
 
 export default async function Page() {
-  const plan = await getCurrentPlan();
+  const [painel, plano] = await Promise.all([lerPainel(), getCurrentPlan()]);
   return (
-    <div className="@container/main sxp-page flex flex-col gap-4 md:gap-6">
-      <MetricCards />
-      <RevenueChartSection />
-      <SaasMetricsTable />
-      <SaasProducts />
-      <GrowthInsights planSlug={plan.slug} isAdmin={plan.isAdmin} />
-      <SaasActivity />
-      <OperacaoSistemas />
-      <ExtraCharts />
+    <div className="@container/main flex flex-col gap-3">
+      <Bento painel={painel} />
+      {painel.sistemas.length > 0 && (
+        <SaasMetricsTable sistemas={painel.sistemas} lidoEm={painel.lidoEm} admin={painel.admin} />
+      )}
+      {/* Funil e churn fazem parte dos planos pagos: quem não tem o plano vê o convite. */}
+      {!painel.admin && <GrowthInsights planSlug={plano.slug} />}
     </div>
   );
 }

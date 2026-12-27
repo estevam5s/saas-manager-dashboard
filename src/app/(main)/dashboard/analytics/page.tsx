@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 
-import { VisitsCharts } from "../logistics/_components/visits-charts";
 import { SaasAnalytics } from "./_components/saas-analytics";
+import { VisitsCharts } from "./_components/visits-charts";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +19,29 @@ export default async function Page() {
     for (const v of visits as any[]) m.set((v[key] as string) || "—", (m.get((v[key] as string) || "—") ?? 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   };
-  const byCountry = tally("country").filter(([c]) => c !== "—").slice(0, 8).map(([name, value]) => ({ name, value }));
+  const byCountry = tally("country")
+    .filter(([c]) => c !== "—")
+    .slice(0, 8)
+    .map(([name, value]) => ({ name, value }));
   const byDevice = tally("device").map(([name, value]) => ({ name, value }));
-  const bySource = tally("referrer").slice(0, 6).map(([name, value]) => ({ name: name === "—" ? "Direto" : name.replace(/^https?:\/\//, "").split("/")[0].slice(0, 18), value }));
+  const bySource = tally("referrer")
+    .slice(0, 6)
+    .map(([name, value]) => ({
+      name:
+        name === "—"
+          ? "Direto"
+          : name
+              .replace(/^https?:\/\//, "")
+              .split("/")[0]
+              .slice(0, 18),
+      value,
+    }));
   const dayMap = new Map<string, number>();
   for (let i = 29; i >= 0; i--) dayMap.set(new Date(Date.now() - i * 864e5).toISOString().slice(5, 10), 0);
-  for (const v of visits as any[]) { const d = new Date(v.created_at).toISOString().slice(5, 10); if (dayMap.has(d)) dayMap.set(d, (dayMap.get(d) ?? 0) + 1); }
+  for (const v of visits as any[]) {
+    const d = new Date(v.created_at).toISOString().slice(5, 10);
+    if (dayMap.has(d)) dayMap.set(d, (dayMap.get(d) ?? 0) + 1);
+  }
   const byDay = [...dayMap.entries()].map(([name, value]) => ({ name, value }));
 
   return (

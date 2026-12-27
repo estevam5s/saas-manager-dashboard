@@ -516,3 +516,20 @@ html:has(.sxp-app) {
     background-position: 50% 0;
   }
 }
+
+/* Visão geral em blocos (desenho de /Volumes/Sistemas/dashboard.md) */
+html:has(.sxp-app) {
+  --bt-cor: oklch(0.89 0.2 128);
+  --bt-cor2: oklch(0.74 0.12 300);
+  --bt-c3: oklch(0.8 0.1 220);
+  --bt-c4: oklch(0.84 0.13 75);
+  --bt-c5: oklch(0.72 0.04 280);
+  --bt-c6: oklch(0.8 0.02 280);
+  --bt-sobre: oklch(0.24 0.06 135);
+  --bt-tinta: oklch(0.48 0.13 135);
+  --bt-linha: oklch(0.62 0.18 132);
+}
+html.dark:has(.sxp-app) {
+  --bt-tinta: var(--bt-cor);
+  --bt-linha: var(--bt-cor);
+}
