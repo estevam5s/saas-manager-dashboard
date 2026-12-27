@@ -1,10 +1,14 @@
 import { authenticateAdmin, unauthorized } from "@/lib/admin-auth";
+import { abrir } from "@/lib/cifra-cofre";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-key" };
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-key",
+};
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: cors });
 }
@@ -25,7 +29,7 @@ export async function GET(req: Request) {
   const bySaas = new Map<string, { slug: string; name: string; vars: any[] }>();
   for (const p of products ?? []) bySaas.set(p.id, { slug: p.slug, name: p.name, vars: [] });
   let total = 0;
-  for (const e of envs ?? []) {
+  for (const e of abrir<any>(envs)) {
     const s = bySaas.get(e.product_id);
     if (s) {
       s.vars.push({ key: e.key, value: e.value, category: e.category, is_secret: e.is_secret });
@@ -39,7 +43,11 @@ export async function GET(req: Request) {
       .map((s) => `# ===== ${s.name} (${s.slug}) =====\n` + s.vars.map((v) => `${v.key}=${v.value ?? ""}`).join("\n"))
       .join("\n\n");
     return new Response(blocks + "\n", {
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": 'attachment; filename="all-saas.env"', ...cors },
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="all-saas.env"',
+        ...cors,
+      },
     });
   }
 

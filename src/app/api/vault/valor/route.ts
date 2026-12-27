@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { decifrar } from "@/lib/cifra-cofre";
 import { soAdmin } from "@/lib/so-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -19,10 +20,10 @@ export async function POST(req: Request) {
   let produto: string | null = null;
   if (origem === "sistema") {
     const { data } = await db.from("saas_env_vars").select("key,value,product_id").eq("id", id).maybeSingle();
-    if (data) [valor, nome, produto] = [data.value, data.key, data.product_id];
+    if (data) [valor, nome, produto] = [decifrar(data.value), data.key, data.product_id];
   } else {
     const { data } = await db.from("vault_infra").select("service,label,value").eq("id", id).maybeSingle();
-    if (data) [valor, nome] = [data.value, `${data.service}, ${data.label}`];
+    if (data) [valor, nome] = [decifrar(data.value), `${data.service}, ${data.label}`];
   }
   if (valor == null) return NextResponse.json({ error: "não encontrado" }, { status: 404 });
   const { error } = await db.from("saas_logs").insert({

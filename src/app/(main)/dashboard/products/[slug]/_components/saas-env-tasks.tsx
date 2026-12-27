@@ -25,8 +25,18 @@ type Task = {
   sort_order: number;
 };
 
-const mask = (v: string | null, secret: boolean) =>
-  !v ? "" : secret && v.length > 8 ? v.slice(0, 4) + "••••" + v.slice(-3) : v;
+// Segredo chega do servidor já com a máscara, e o banco só guarda o texto cifrado.
+async function cofre(metodo: string, corpo?: object, busca = "") {
+  const r = await fetch(`/api/vault/chave${busca}`, {
+    method: metodo,
+    headers: corpo ? { "Content-Type": "application/json" } : undefined,
+    body: corpo ? JSON.stringify(corpo) : undefined,
+    cache: "no-store",
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(j?.error ?? "O servidor não respondeu.");
+  return j;
+}
 
 const STATUS: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
   pendente: { label: "Pendente", variant: "outline" },
@@ -44,8 +54,6 @@ export function SaasEnvTasks({ productId, slug }: { productId: string; slug: str
   // form .env
   const [ek, setEk] = useState("");
   const [ev, setEv] = useState("");
-  const [ecat, setEcat] = useState("env");
-  const [esecret, setEsecret] = useState(true);
 
   // form tarefa
   const [tt, setTt] = useState("");
@@ -55,53 +63,65 @@ export function SaasEnvTasks({ productId, slug }: { productId: string; slug: str
   async function load() {
     setLoading(true);
     const [e, t] = await Promise.all([
-      supabase.from("saas_env_vars").select("*").eq("product_id", productId).order("category"),
+      cofre("GET", undefined, `?produto=${productId}`).catch((e: Error) => {
+        toast.error("Não consegui ler as variáveis", { description: e.message });
+        return { chaves: [] };
+      }),
       supabase.from("saas_tasks").select("*").eq("product_id", productId).order("sort_order"),
     ]);
-    setEnvs((e.data as EnvVar[]) ?? []);
+    setEnvs(e.chaves as EnvVar[]);
     setTasks((t.data as Task[]) ?? []);
     setLoading(false);
   }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recarrega só quando muda o produto
   useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void load();
   }, [productId]);
 
   async function addEnv() {
     if (!ek.trim()) return toast.error("Informe a chave (KEY).");
-    const { error } = await supabase
-      .from("saas_env_vars")
-      .insert({ product_id: productId, key: ek.trim(), value: ev.trim() || null, category: ecat, is_secret: esecret });
-    if (error) return toast.error("Erro ao salvar", { description: error.message });
+    try {
+      await cofre("POST", { produto: productId, chave: ek.trim(), valor: ev });
+    } catch (e) {
+      return toast.error("Erro ao salvar", { description: (e as Error).message });
+    }
     setEk("");
     setEv("");
     toast.success("Variável salva.");
-    load();
+    void load();
   }
   async function delEnv(id: string) {
-    await supabase.from("saas_env_vars").delete().eq("id", id);
-    load();
+    try {
+      await cofre("DELETE", { id });
+    } catch (e) {
+      toast.error("Não consegui apagar", { description: (e as Error).message });
+    }
+    void load();
   }
 
   async function addTask() {
     if (!tt.trim()) return toast.error("Informe o título da tarefa.");
-    const { error } = await supabase
-      .from("saas_tasks")
-      .insert({ product_id: productId, title: tt.trim(), detail: td.trim() || null, priority: tprio, sort_order: tasks.length + 1 });
+    const { error } = await supabase.from("saas_tasks").insert({
+      product_id: productId,
+      title: tt.trim(),
+      detail: td.trim() || null,
+      priority: tprio,
+      sort_order: tasks.length + 1,
+    });
     if (error) return toast.error("Erro ao salvar", { description: error.message });
     setTt("");
     setTd("");
     toast.success("Tarefa adicionada.");
-    load();
+    void load();
   }
   async function cycleStatus(t: Task) {
     const next = t.status === "pendente" ? "em_andamento" : t.status === "em_andamento" ? "concluida" : "pendente";
     await supabase.from("saas_tasks").update({ status: next, updated_at: new Date().toISOString() }).eq("id", t.id);
-    load();
+    void load();
   }
   async function delTask(id: string) {
     await supabase.from("saas_tasks").delete().eq("id", id);
-    load();
+    void load();
   }
 
   if (loading) {
@@ -118,7 +138,8 @@ export function SaasEnvTasks({ productId, slug }: { productId: string; slug: str
       <div>
         <h3 className="mb-1 text-sm font-semibold">Variáveis .env</h3>
         <p className="text-muted-foreground mb-3 text-xs">
-          Guarde a configuração deste SaaS (chaves usadas só no servidor). Secretas ficam mascaradas.
+          Chaves usadas só no servidor. O segredo é cifrado antes de ir para o banco e aqui aparece só o final; para ver
+          inteiro, use o Cofre.
         </p>
         <div className="mb-3 flex flex-col gap-2">
           {envs.length === 0 && <p className="text-muted-foreground text-xs">Nenhuma variável ainda.</p>}
@@ -128,7 +149,7 @@ export function SaasEnvTasks({ productId, slug }: { productId: string; slug: str
                 {e.category}
               </Badge>
               <span className="font-mono font-medium">{e.key}</span>
-              <span className="text-muted-foreground truncate font-mono">{mask(e.value, e.is_secret)}</span>
+              <span className="text-muted-foreground truncate font-mono">{e.value}</span>
               <Button size="icon" variant="ghost" className="ml-auto size-7" onClick={() => delEnv(e.id)}>
                 <Trash2 className="text-destructive size-3.5" />
               </Button>
@@ -138,28 +159,23 @@ export function SaasEnvTasks({ productId, slug }: { productId: string; slug: str
         <div className="grid grid-cols-2 gap-2 rounded-lg border p-3">
           <div className="col-span-2 flex flex-col gap-1">
             <Label className="text-[11px]">Chave (KEY)</Label>
-            <Input className="h-8 font-mono text-xs" value={ek} onChange={(e) => setEk(e.target.value.toUpperCase())} placeholder="SUPABASE_URL" />
+            <Input
+              className="h-8 font-mono text-xs"
+              value={ek}
+              onChange={(e) => setEk(e.target.value.toUpperCase())}
+              placeholder="SUPABASE_URL"
+            />
           </div>
           <div className="col-span-2 flex flex-col gap-1">
             <Label className="text-[11px]">Valor</Label>
-            <Input className="h-8 font-mono text-xs" value={ev} onChange={(e) => setEv(e.target.value)} placeholder="https://… / sk_… / sbp_…" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label className="text-[11px]">Categoria</Label>
-            <NativeSelect className="h-8 text-xs" value={ecat} onChange={(e) => setEcat(e.target.value)}>
-              <option value="env">env</option>
-              <option value="supabase">supabase</option>
-              <option value="stripe">stripe</option>
-              <option value="api">api</option>
-              <option value="other">outro</option>
-            </NativeSelect>
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label className="text-[11px]">Secreta?</Label>
-            <NativeSelect className="h-8 text-xs" value={esecret ? "1" : "0"} onChange={(e) => setEsecret(e.target.value === "1")}>
-              <option value="1">Sim</option>
-              <option value="0">Não</option>
-            </NativeSelect>
+            <Input
+              className="h-8 font-mono text-xs"
+              type="password"
+              autoComplete="off"
+              value={ev}
+              onChange={(e) => setEv(e.target.value)}
+              placeholder="https://… / sk_… / sbp_…"
+            />
           </div>
           <Button size="sm" className="col-span-2 mt-1" onClick={addEnv}>
             <Plus className="size-4" /> Adicionar variável
@@ -187,13 +203,15 @@ export function SaasEnvTasks({ productId, slug }: { productId: string; slug: str
             return (
               <div key={t.id} className="rounded-md border bg-card p-2.5">
                 <div className="flex items-center gap-2">
-                  <button onClick={() => cycleStatus(t)} title="Avançar status">
+                  <button type="button" onClick={() => cycleStatus(t)} title="Avançar status">
                     <Badge variant={s.variant} className="cursor-pointer text-[10px]">
                       {t.status === "concluida" && <Check className="mr-1 size-3" />}
                       {s.label}
                     </Badge>
                   </button>
-                  <span className={`text-sm font-medium ${t.status === "concluida" ? "text-muted-foreground line-through" : ""}`}>
+                  <span
+                    className={`text-sm font-medium ${t.status === "concluida" ? "text-muted-foreground line-through" : ""}`}
+                  >
                     {t.title}
                   </span>
                   <span className="text-muted-foreground ml-auto text-[10px] uppercase">{PRIORITY[t.priority]}</span>
@@ -209,7 +227,12 @@ export function SaasEnvTasks({ productId, slug }: { productId: string; slug: str
         <div className="flex flex-col gap-2 rounded-lg border p-3">
           <div className="flex flex-col gap-1">
             <Label className="text-[11px]">Título</Label>
-            <Input className="h-8 text-xs" value={tt} onChange={(e) => setTt(e.target.value)} placeholder="Adicionar onboarding guiado" />
+            <Input
+              className="h-8 text-xs"
+              value={tt}
+              onChange={(e) => setTt(e.target.value)}
+              placeholder="Adicionar onboarding guiado"
+            />
           </div>
           <div className="flex flex-col gap-1">
             <Label className="text-[11px]">Detalhe (opcional)</Label>

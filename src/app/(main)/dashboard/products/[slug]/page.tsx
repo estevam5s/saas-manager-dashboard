@@ -7,16 +7,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { createClient } from "@/lib/supabase/server";
+import { abrir } from "@/lib/cifra-cofre";
 import { getSaasMetricsBySlug } from "@/lib/saas-metrics-server";
+import { createClient } from "@/lib/supabase/server";
 
+import { RealtimeMonitor } from "./_components/realtime-monitor";
 import { SaasAccessForm } from "./_components/saas-access";
 import { SaasEnvTasks } from "./_components/saas-env-tasks";
 import { SaasGithubLink } from "./_components/saas-github-link";
 import { SaasSecurity, SaasSeoPerf } from "./_components/saas-security";
 import { SecurityAuditButton } from "./_components/security-audit-button";
 import { SupabaseStorage } from "./_components/supabase-storage";
-import { RealtimeMonitor } from "./_components/realtime-monitor";
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -100,7 +101,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     return <div className="p-6">Produto não encontrado.</div>;
   }
   const { data: envRows } = await supabase.from("saas_env_vars").select("key,value").eq("product_id", product.id);
-  const env: Record<string, string> = Object.fromEntries((envRows ?? []).map((e) => [e.key, e.value]));
+  const env: Record<string, string> = Object.fromEntries(
+    abrir(envRows as { key: string; value: string | null }[] | null).map((e) => [e.key, e.value ?? ""]),
+  );
 
   // Resiliência: uma falha da Stripe/Supabase (chave revogada, timeout, rate-limit) não deve
   // derrubar o render inteiro do Server Component → cada chamada é isolada.
@@ -111,7 +114,19 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const m = sm?.metrics;
   // adapta para o shape usado no template (usa a CHAVE do próprio produto + filtro por app)
   const stripeStats = m
-    ? { active: m.active, trialing: m.trialing, pastDue: m.pastDue, canceled: m.canceled, mrr: m.mrr, arr: m.arr, arpu: m.arpu, ltv: m.ltv, byPlan: m.byPlan, customers: m.recent, error: m.error }
+    ? {
+        active: m.active,
+        trialing: m.trialing,
+        pastDue: m.pastDue,
+        canceled: m.canceled,
+        mrr: m.mrr,
+        arr: m.arr,
+        arpu: m.arpu,
+        ltv: m.ltv,
+        byPlan: m.byPlan,
+        customers: m.recent,
+        error: m.error,
+      }
     : null;
   const usedPct = storage?.size ? Math.min(100, (Number(storage.size) / FREE_LIMIT) * 100) : 0;
 
@@ -148,7 +163,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3">
             <div className="text-muted-foreground text-xs">Pré-visualização do site</div>
-            <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline">
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline"
+            >
               {product.domain || new URL(url).hostname} <ArrowUpRight className="size-4" />
             </a>
           </div>
@@ -168,13 +188,28 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {storage && !storage.error ? (
-              <SupabaseStorage sizeBytes={Number(storage.size)} tables={Number(storage.tables)} projectRef={product.supabase_ref} />
+              <SupabaseStorage
+                sizeBytes={Number(storage.size)}
+                tables={Number(storage.tables)}
+                projectRef={product.supabase_ref}
+              />
             ) : product.social?.supabase?.size_bytes != null ? (
-              <SupabaseStorage sizeBytes={Number(product.social.supabase.size_bytes)} tables={Number(product.social.supabase.tables ?? 0)} projectRef={product.supabase_ref} />
+              <SupabaseStorage
+                sizeBytes={Number(product.social.supabase.size_bytes)}
+                tables={Number(product.social.supabase.tables ?? 0)}
+                projectRef={product.supabase_ref}
+              />
             ) : product.supabase_ref ? (
               <>
                 <Row label="Projeto (ref)" value={product.supabase_ref} />
-                <Row label="URL" value={product.supabase_url ? new URL(product.supabase_url).hostname : `${product.supabase_ref}.supabase.co`} />
+                <Row
+                  label="URL"
+                  value={
+                    product.supabase_url
+                      ? new URL(product.supabase_url).hostname
+                      : `${product.supabase_ref}.supabase.co`
+                  }
+                />
                 <Row label="Tier" value="Free · 500 MB" />
                 <a
                   href={`https://supabase.com/dashboard/project/${product.supabase_ref}`}
@@ -185,7 +220,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                   Abrir no Supabase <ArrowUpRight className="size-4" />
                 </a>
                 <p className="text-muted-foreground text-xs">
-                  {storage?.error ? `Métricas indisponíveis: ${storage.error}.` : "Adicione o token de gerenciamento abaixo para ver tabelas e armazenamento ao vivo."}
+                  {storage?.error
+                    ? `Métricas indisponíveis: ${storage.error}.`
+                    : "Adicione o token de gerenciamento abaixo para ver tabelas e armazenamento ao vivo."}
                 </p>
               </>
             ) : (
@@ -226,7 +263,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                 {!!stripeStats.byPlan?.length && (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {stripeStats.byPlan.map((b: any) => (
-                      <Badge key={b.plan} variant="secondary" className="text-[10px] capitalize">{b.plan}: {b.count}</Badge>
+                      <Badge key={b.plan} variant="secondary" className="text-[10px] capitalize">
+                        {b.plan}: {b.count}
+                      </Badge>
                     ))}
                   </div>
                 )}
@@ -246,14 +285,29 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <CardContent className="flex flex-col gap-2 text-sm">
             <Row label="Categoria" value={product.category ?? "—"} />
             <Row label="Domínio" value={product.domain ?? "—"} />
-            <Row label="Renovação domínio" value={product.domain_renewal_date ? new Date(product.domain_renewal_date).toLocaleDateString("pt-BR") : "—"} />
+            <Row
+              label="Renovação domínio"
+              value={
+                product.domain_renewal_date ? new Date(product.domain_renewal_date).toLocaleDateString("pt-BR") : "—"
+              }
+            />
             {url && (
-              <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary inline-flex items-center gap-1 hover:underline">
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary inline-flex items-center gap-1 hover:underline"
+              >
                 <ArrowUpRight className="size-3" /> abrir site
               </a>
             )}
             {product.repo_url && (
-              <a href={product.repo_url} target="_blank" rel="noopener noreferrer" className="text-primary inline-flex items-center gap-1 hover:underline">
+              <a
+                href={product.repo_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary inline-flex items-center gap-1 hover:underline"
+              >
                 <GitBranch className="size-3" /> {product.repo_url.replace(/^https?:\/\/(www\.)?github\.com\//, "")}
               </a>
             )}
@@ -277,7 +331,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         <div className="flex items-center justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-lg tracking-tight">Segurança & Vulnerabilidades</h2>
-            <p className="text-muted-foreground text-sm">Auditoria defensiva ao vivo (headers, TLS, exposições) deste SaaS.</p>
+            <p className="text-muted-foreground text-sm">
+              Auditoria defensiva ao vivo (headers, TLS, exposições) deste SaaS.
+            </p>
           </div>
           <SecurityAuditButton slug={product.slug} audited={product.social?.security?.audited} />
         </div>
@@ -336,7 +392,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                     <TableCell className="font-medium">{c.email}</TableCell>
                     <TableCell className="capitalize">{c.plan}</TableCell>
                     <TableCell>
-                      <Badge variant={c.status === "active" ? "default" : c.status === "trialing" ? "secondary" : "outline"}>
+                      <Badge
+                        variant={c.status === "active" ? "default" : c.status === "trialing" ? "secondary" : "outline"}
+                      >
                         {c.status}
                       </Badge>
                     </TableCell>
@@ -354,10 +412,15 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       <Card>
         <CardHeader>
           <CardTitle>Acessos e variáveis</CardTitle>
-          <CardDescription>Credenciais usadas só no servidor (token Supabase para ler o storage, conta Stripe)</CardDescription>
+          <CardDescription>
+            Credenciais usadas só no servidor (token Supabase para ler o storage, conta Stripe)
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <SaasAccessForm productId={product.id} env={env} />
+          <SaasAccessForm
+            productId={product.id}
+            tem={{ supabase: Boolean(env.SUPABASE_MGMT_TOKEN), stripe: Boolean(env.STRIPE_SECRET_KEY) }}
+          />
         </CardContent>
       </Card>
 
@@ -391,7 +454,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           {product.repo_url && (
             <div className="mb-4 flex items-center gap-2 text-sm">
               <GitBranch className="text-muted-foreground size-4" />
-              <a href={product.repo_url} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">
+              <a
+                href={product.repo_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium hover:underline"
+              >
                 {product.repo_url.replace("https://github.com/", "")}
               </a>
             </div>

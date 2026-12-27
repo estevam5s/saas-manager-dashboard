@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { abrir } from "@/lib/cifra-cofre";
 import { ehAdmin } from "@/lib/papel";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
@@ -51,7 +52,7 @@ export async function GET(req: NextRequest) {
     .select("key,value")
     .eq("product_id", productId)
     .in("key", ["SUPABASE_MGMT_TOKEN", "SUPABASE_ACCESS_TOKEN"]);
-  const token = rows?.find((r: any) => r.value)?.value;
+  const token = abrir(rows).find((r: any) => r.value)?.value;
   if (!token) return NextResponse.json({ ref, hasToken: false, jobs: [], note: "sem token sbp_ salvo p/ este SaaS" });
 
   try {

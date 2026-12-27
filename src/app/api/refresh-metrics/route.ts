@@ -1,3 +1,4 @@
+import { abrir } from "@/lib/cifra-cofre";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -38,7 +39,7 @@ export async function POST() {
     .select("product_id,key,value")
     .in("key", ["SUPABASE_MGMT_TOKEN", "STRIPE_SECRET_KEY", "STRIPE_APP"]);
   const byProduct = new Map<string, Record<string, string>>();
-  for (const e of (envs ?? []) as any[]) {
+  for (const e of abrir(envs) as any[]) {
     const m = byProduct.get(String(e.product_id)) ?? {};
     m[e.key] = String(e.value);
     byProduct.set(String(e.product_id), m);

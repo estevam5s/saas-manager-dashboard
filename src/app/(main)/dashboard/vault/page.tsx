@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { abrir } from "@/lib/cifra-cofre";
 import { ehSegredo, grupoDe, mascarar, veioCifrado } from "@/lib/cofre";
 import { ehAdmin } from "@/lib/papel";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -43,7 +44,7 @@ export default async function VaultPage() {
   ]);
 
   const por = new Map<string, LinhaEnv[]>();
-  for (const e of (env ?? []) as LinhaEnv[]) por.set(e.product_id, [...(por.get(e.product_id) ?? []), e]);
+  for (const e of abrir(env as LinhaEnv[] | null)) por.set(e.product_id, [...(por.get(e.product_id) ?? []), e]);
   // biome-ignore lint/suspicious/noExplicitAny: linha crua do Supabase
   const sistemas: SistemaCofre[] = (produtos ?? []).map((p: any) => ({
     id: p.id,
@@ -69,7 +70,7 @@ export default async function VaultPage() {
       }),
   }));
   // biome-ignore lint/suspicious/noExplicitAny: linha crua do Supabase
-  const servicos: InfraCofre[] = (infra ?? []).map((r: any) => ({
+  const servicos: InfraCofre[] = abrir(infra).map((r: any) => ({
     id: String(r.id),
     categoria: r.category,
     servico: r.service,

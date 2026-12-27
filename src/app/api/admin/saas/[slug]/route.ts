@@ -1,10 +1,14 @@
-import { authenticateAdmin, unauthorized, parseRepo } from "@/lib/admin-auth";
+import { authenticateAdmin, parseRepo, unauthorized } from "@/lib/admin-auth";
+import { abrir } from "@/lib/cifra-cofre";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-key" };
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-key",
+};
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: cors });
 }
@@ -27,10 +31,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
     admin.from("saas_metrics").select("*").eq("product_id", product.id).order("date", { ascending: false }).limit(90),
     admin.from("saas_finances").select("*").eq("product_id", product.id).order("date", { ascending: false }).limit(200),
     admin.from("saas_offers").select("*").eq("product_id", product.id).order("created_at", { ascending: false }),
-    admin.from("saas_logs").select("*").eq("product_id", product.id).order("created_at", { ascending: false }).limit(100),
+    admin
+      .from("saas_logs")
+      .select("*")
+      .eq("product_id", product.id)
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
 
-  const envList = (envs ?? []).map((e: any) => ({
+  const envList = abrir(envs).map((e: any) => ({
     key: e.key,
     value: includeSecrets ? e.value : e.is_secret ? maskSecret(e.value) : e.value,
     category: e.category,

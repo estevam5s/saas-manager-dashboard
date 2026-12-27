@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { abrir } from "@/lib/cifra-cofre";
 import { ehAdmin } from "@/lib/papel";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
@@ -52,8 +53,9 @@ export async function GET(req: NextRequest) {
     .select("key,value")
     .eq("product_id", productId)
     .in("key", ["STRIPE_SECRET_KEY", "STRIPE_RESTRICTED_KEY"]);
+  const chaves = abrir(rows);
   const key =
-    rows?.find((r: any) => r.key === "STRIPE_SECRET_KEY" && r.value)?.value ?? rows?.find((r: any) => r.value)?.value;
+    chaves.find((r: any) => r.key === "STRIPE_SECRET_KEY" && r.value)?.value ?? chaves.find((r: any) => r.value)?.value;
   if (!key) return NextResponse.json({ hasKey: false, products: [], note: "sem chave Stripe salva p/ este SaaS" });
 
   try {

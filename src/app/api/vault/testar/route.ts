@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { abrir } from "@/lib/cifra-cofre";
 import { veioCifrado } from "@/lib/cofre";
 import { soAdmin } from "@/lib/so-admin";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
 
   const { data } = await createAdminClient().from("saas_env_vars").select("key,value").eq("product_id", produto);
   const env = Object.fromEntries(
-    (data ?? []).map((r: { key: string; value: string | null }) => [r.key, String(r.value ?? "").trim()]),
+    abrir<{ key: string; value: string | null }>(data).map((r) => [r.key, String(r.value ?? "").trim()]),
   );
   const testes: Promise<Teste>[] = [];
   const pergunta = (chave: string, url: string, init: RequestInit, le?: (r: Response) => Promise<boolean>) =>

@@ -1,11 +1,41 @@
 import { NextResponse } from "next/server";
 
-import { CHAVE_VALIDA, ehSegredo, grupoDe } from "@/lib/cofre";
+import { cifrar, decifrar } from "@/lib/cifra-cofre";
+import { CHAVE_VALIDA, ehSegredo, grupoDe, mascarar, veioCifrado } from "@/lib/cofre";
 import { soAdmin } from "@/lib/so-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
+
+// Lista as chaves de um sistema para a tela dele. Segredo sai só com a máscara.
+export async function GET(req: Request) {
+  const p = await soAdmin(req, "cofre-listar", 120);
+  if ("erro" in p) return p.erro;
+  const produto = new URL(req.url).searchParams.get("produto") ?? "";
+  if (!UUID.test(produto)) return NextResponse.json({ error: "produto inválido" }, { status: 400 });
+  const { data, error } = await createAdminClient()
+    .from("saas_env_vars")
+    .select("id,key,value,category,is_secret")
+    .eq("product_id", produto)
+    .order("category");
+  if (error) return NextResponse.json({ error: "O banco não respondeu." }, { status: 502 });
+  const chaves = (data ?? []).map(
+    (l: { id: string; key: string; value: string | null; category: string; is_secret: boolean }) => {
+      const valor = decifrar(l.value) ?? "";
+      const segredo = l.is_secret || ehSegredo(l.key);
+      return {
+        id: l.id,
+        key: l.key,
+        category: l.category,
+        is_secret: segredo,
+        value: valor && segredo ? mascarar(valor) : valor,
+        inutil: veioCifrado(valor),
+      };
+    },
+  );
+  return NextResponse.json({ chaves }, { headers: { "Cache-Control": "no-store" } });
+}
 
 // Grava ou troca uma chave de um sistema.
 export async function POST(req: Request) {
@@ -29,9 +59,16 @@ export async function POST(req: Request) {
     .eq("product_id", produto)
     .eq("key", chave)
     .limit(1);
-  const linha = { value: v, category: grupoDe(chave), is_secret: ehSegredo(chave) };
+  const segredo = ehSegredo(chave);
+  let value: string;
+  try {
+    value = segredo ? cifrar(v) : v;
+  } catch {
+    return NextResponse.json({ error: "O servidor está sem a chave do cofre. Nada foi gravado." }, { status: 503 });
+  }
+  const linha = { value, category: grupoDe(chave), is_secret: segredo };
   const { error } = antiga?.[0]
-    ? await db.from("saas_env_vars").update({ value: v, is_secret: linha.is_secret }).eq("id", antiga[0].id)
+    ? await db.from("saas_env_vars").update({ value, is_secret: segredo }).eq("id", antiga[0].id)
     : await db.from("saas_env_vars").insert({ product_id: produto, owner_id: prod.owner_id, key: chave, ...linha });
   if (error) return NextResponse.json({ error: "O banco recusou a gravação." }, { status: 400 });
   await db.from("saas_logs").insert({
