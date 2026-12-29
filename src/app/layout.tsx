@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Metadata } from "next";
 
+import Abertura from "@/components/abertura";
 import { CookieConsent } from "@/components/cookie-consent";
 import SupportWidgets from "@/components/SupportWidgets";
 import { ScrollFX } from "@/components/scroll-fx";
@@ -84,6 +85,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <ThemeBootScript />
       </head>
       <body className={`${fontVars} min-h-screen antialiased`}>
+        <Abertura />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: CSS montado no servidor só com números validados em getBrandStyle */}
         <style dangerouslySetInnerHTML={{ __html: brandStyle }} />
         <ScrollFX />
