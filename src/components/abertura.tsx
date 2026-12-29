@@ -90,7 +90,7 @@ function motor(M: Marca) {
     frase = um<SVGTextElement>(".ab-frase");
   const furo = um<SVGCircleElement>(".ab-furo"),
     aro = um<SVGCircleElement>(".ab-aro"),
-    imagem = um<SVGImageElement | null>(".ab-imagem");
+    imagem = raiz.querySelector<SVGImageElement>(".ab-imagem");
   let imagemPronta = !imagem;
   if (imagem) {
     imagem.addEventListener("load", () => {
