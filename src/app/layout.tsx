@@ -86,6 +86,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body className={`${fontVars} min-h-screen antialiased`}>
         <Abertura />
+        <script src="/topo.js" defer />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: CSS montado no servidor só com números validados em getBrandStyle */}
         <style dangerouslySetInnerHTML={{ __html: brandStyle }} />
         <ScrollFX />
