@@ -27,6 +27,7 @@ const nextConfig = {
         destination: "/dashboard/default",
         permanent: false,
       },
+      { source: "/login", destination: "/auth/v1/login", permanent: false },
     ];
   },
   async headers() {
