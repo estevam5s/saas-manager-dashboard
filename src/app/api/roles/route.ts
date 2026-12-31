@@ -31,11 +31,14 @@ export async function POST(req: Request) {
 
   // Troca de plano do usuário (subscriptions.plan_slug).
   if (typeof body.plan === "string" && body.plan) {
-    const { error: subErr } = await admin
+    const { data: mudou, error: subErr } = await admin
       .from("subscriptions")
       .update({ plan_slug: body.plan })
-      .eq("user_id", body.userId);
+      .eq("user_id", body.userId)
+      .select("user_id");
     if (subErr) return NextResponse.json({ error: subErr.message }, { status: 500 });
+    if (!mudou?.length)
+      return NextResponse.json({ error: "Essa conta ainda não tem assinatura para trocar de plano." }, { status: 404 });
     await admin.from("saas_logs").insert({
       action: "user.plan_changed",
       detail: `${body.userId} → ${body.plan}`,

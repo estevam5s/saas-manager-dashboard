@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 
 import { PlansCheckout } from "./_components/plans-checkout";
 
+export const metadata = { title: "Planos" };
+
 export default async function Page() {
   const supabase = await createClient();
   const [{ data: plans }, { data: sub }] = await Promise.all([
@@ -16,7 +18,7 @@ export default async function Page() {
   const currentPlan = (plans ?? []).find((p) => p.slug === sub?.plan_slug);
 
   return (
-    <div className="@container/main flex flex-col gap-4 md:gap-6">
+    <div className="@container/main flex flex-col gap-3">
       <PlansCheckout plans={plans ?? []} subscription={sub ?? null} currentPlanName={currentPlan?.name} />
       <MeusDados />
     </div>

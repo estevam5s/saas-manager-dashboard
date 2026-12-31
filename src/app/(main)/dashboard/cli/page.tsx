@@ -1,339 +1,165 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import {
-  Apple,
-  Boxes,
-  Check,
-  Cloud,
-  Code2,
-  Container,
-  Copy,
-  Download,
-  KeyRound,
-  Package,
-  Server,
-  Sparkles,
-  Terminal,
-} from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Abas, Bloco, Grade, Numero, Selo, type TomSelo, Topo } from "@/components/bento";
+import { Button } from "@/components/ui/button";
 
 const BASE = "https://manager.sysresearch.com.br";
 
-function Copyable({ code, label }: { code: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
+function Comando({ rotulo, codigo }: { rotulo: string; codigo: string }) {
+  const [ok, setOk] = useState(false);
   return (
-    <div className="group relative">
-      {label && <p className="text-muted-foreground mb-1 text-xs font-medium">{label}</p>}
-      <pre className="bg-zinc-950 text-zinc-100 overflow-x-auto rounded-lg border border-zinc-800 p-3 pr-10 font-mono text-xs leading-relaxed">
-        {code}
-      </pre>
-      <button
-        type="button"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(code);
-            setCopied(true);
-            toast.success("Copiado");
-            setTimeout(() => setCopied(false), 1500);
-          } catch {
-            toast.error("Falha ao copiar");
+    <div>
+      <p className="mb-1.5 text-[13px] text-muted-foreground">{rotulo}</p>
+      <div className="flex items-center gap-2 rounded-2xl bg-foreground py-2 pr-2 pl-4 text-background">
+        <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre py-1 font-mono text-[13px] [scrollbar-width:none]">
+          {codigo}
+        </code>
+        <button
+          type="button"
+          aria-label={`Copiar: ${rotulo}`}
+          className="grid size-9 shrink-0 place-items-center rounded-xl outline-hidden hover:bg-background/15 focus-visible:ring-2 focus-visible:ring-background"
+          onClick={() =>
+            navigator.clipboard.writeText(codigo).then(
+              () => {
+                setOk(true);
+                setTimeout(() => setOk(false), 1500);
+              },
+              () => toast.error("O navegador não deixou copiar."),
+            )
           }
-        }}
-        className="absolute right-2 top-2 rounded-md p-1.5 text-zinc-400 transition hover:text-zinc-100 group-hover:opacity-100 md:opacity-0"
-        title="Copiar"
-      >
-        {copied ? <Check className="size-4 text-emerald-400" /> : <Copy className="size-4" />}
-      </button>
+        >
+          {ok ? <Check className="size-4 text-[color:var(--bt-cor)]" /> : <Copy className="size-4" />}
+        </button>
+      </div>
     </div>
   );
 }
 
-const methods = [
-  { id: "curl", label: "curl", icon: Terminal },
-  { id: "npm", label: "npm", icon: Package },
-  { id: "docker", label: "Docker", icon: Container },
-  { id: "brew", label: "Homebrew", icon: Apple },
-  { id: "scoop", label: "Scoop", icon: Boxes },
-  { id: "choco", label: "Chocolatey", icon: Boxes },
-  { id: "winget", label: "winget", icon: Boxes },
-  { id: "linux", label: "apt / snap", icon: Server },
-  { id: "yay", label: "yay (AUR)", icon: Server },
-  { id: "api", label: "API / Manual", icon: Cloud },
+const FORMAS = {
+  mac: {
+    texto: "Instala o comando saas em ~/.local/bin. Precisa do Node 18 ou mais novo.",
+    comandos: [["macOS, Linux ou WSL, em uma linha", `curl -fsSL ${BASE}/cli/install.sh | sh`]],
+  },
+  windows: {
+    texto: "Instala em %LOCALAPPDATA%\\saas-cli. Rode no PowerShell, com o Node 18 ou mais novo.",
+    comandos: [["PowerShell, em uma linha", `irm ${BASE}/cli/install.ps1 | iex`]],
+  },
+  direto: {
+    texto: "Um arquivo só, sem dependências. Dá para guardar onde quiser.",
+    comandos: [
+      ["Baixar e abrir", `curl -fsSL ${BASE}/cli/saas.mjs -o saas.mjs && node saas.mjs`],
+      ["Ver a versão no ar", `curl -fsSL ${BASE}/cli/version.json`],
+    ],
+  },
+} as const;
+
+const FAZ = [
+  ["Visão geral", "Receita, assinantes, sobra do mês e avisos de domínio e certificado."],
+  ["Produtos", "Cada sistema com as métricas, o GitHub Actions e o pedido de nova publicação."],
+  ["Código", "Clonar, baixar em zip, ver arquivos e abrir no VS Code."],
+  ["Servidor", "Processador, memória, disco, contêineres e backups da VPS."],
+  ["Variáveis", "Ver e exportar o .env de um sistema ou de todos."],
+  ["Marketing e suporte", "Visitas, e-mails e chamados."],
 ];
 
-const features = [
-  { icon: Sparkles, title: "Dashboard Global", desc: "MRR, ARR, LTV, churn, meta do mês e alertas de domínio/SSL." },
-  {
-    icon: Boxes,
-    title: "Meus Produtos + CI/CD",
-    desc: "SaaS + métricas Stripe/Supabase, GitHub Actions e forçar deploy.",
-  },
-  { icon: Code2, title: "Código-fonte", desc: "git clone, baixar .zip, ver árvore/arquivo e abrir no VS Code." },
-  { icon: Server, title: "Infra & Deploy", desc: "Estabilidade da VPS (CPU/RAM/disco), containers Docker e backups." },
-  {
-    icon: KeyRound,
-    title: "Todas as variáveis .env",
-    desc: "Ver e exportar as env vars de UM ou de TODOS os SaaS de uma vez.",
-  },
-  {
-    icon: Cloud,
-    title: "Dados + Marketing/Suporte",
-    desc: "Pipelines/Spark/SQL e visão de tráfego, e-mails e tickets.",
-  },
+const ROTAS: [string, TomSelo, string, string][] = [
+  ["POST", "bom", "/api/admin/login", "Entrar"],
+  ["GET", "lilas", "/api/admin/overview", "Números da carteira"],
+  ["GET", "lilas", "/api/admin/saas", "Lista de sistemas"],
+  ["GET", "lilas", "/api/admin/saas/:slug", "Um sistema"],
+  ["PATCH", "atencao", "/api/admin/saas/:slug", "Mudar o cadastro"],
+  ["GET", "lilas", "/api/admin/saas/:slug/source", "Código, em árvore, arquivo ou zip"],
+  ["GET", "lilas", "/api/admin/infra", "VPS, contêineres e backups"],
+  ["GET", "lilas", "/api/admin/logs", "Registro do que foi feito"],
 ];
 
 export default function CliPage() {
+  const [forma, setForma] = useState<keyof typeof FORMAS>("mac");
+  const [versao, setVersao] = useState("lendo");
+  useEffect(() => {
+    if (/Win/.test(navigator.userAgent)) setForma("windows");
+    fetch("/cli/version.json")
+      .then((r) => r.json())
+      .then((v) => setVersao(v.version))
+      .catch(() => setVersao("sem dado"));
+  }, []);
+  const f = FORMAS[forma];
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
-      {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-500/[0.08] via-transparent to-transparent p-6 md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-500">
-              <Terminal className="size-6" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">
-                  CLI <code className="text-violet-500">saas</code>
-                </h1>
-                <Badge variant="secondary">v3.0 · Node ≥ 18 · sem dependências</Badge>
-              </div>
-              <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-                Gerencie todo o seu ecossistema pelo terminal — hub de engenharia e negócios com dashboard global,
-                produtos, código-fonte e infraestrutura. Login com e-mail e senha.
-              </p>
-            </div>
-          </div>
-          <a
-            href="/cli/saas.mjs"
-            download
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-700"
-          >
+    <div className="flex flex-col gap-3">
+      <Topo
+        titulo="CLI saas"
+        texto="O Saastra no terminal. Entra com o mesmo e-mail, a mesma senha e o código do Telegram."
+      >
+        <Button asChild>
+          <a href="/cli/saas.mjs" download>
             <Download className="size-4" /> Baixar saas.mjs
           </a>
-        </div>
-      </div>
+        </Button>
+      </Topo>
 
-      {/* Features */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {features.map((f) => (
-          <Card key={f.title}>
-            <CardContent className="flex items-start gap-3 p-5">
-              <span className="text-violet-500">
-                <f.icon className="size-5" />
-              </span>
-              <div>
-                <p className="font-semibold">{f.title}</p>
-                <p className="text-muted-foreground mt-0.5 text-sm">{f.desc}</p>
+      <Grade>
+        <Numero tom="cor" rotulo="Versão no ar" valor={versao} nota="Node 18 ou mais novo" />
+        <Bloco
+          titulo="Instalar"
+          className="sm:col-span-1 lg:col-span-3"
+          acao={
+            <Abas
+              rotulo="Sistema"
+              valor={forma}
+              aoMudar={setForma}
+              opcoes={[
+                ["mac", "Mac e Linux"],
+                ["windows", "Windows"],
+                ["direto", "Só o arquivo"],
+              ]}
+            />
+          }
+        >
+          <div className="flex flex-col gap-3">
+            {f.comandos.map(([r, c]) => (
+              <Comando key={r} rotulo={r} codigo={c} />
+            ))}
+            <p className="text-[13px] text-muted-foreground">{f.texto}</p>
+          </div>
+        </Bloco>
+
+        <Bloco titulo="Usar" className="sm:col-span-2">
+          <div className="flex flex-col gap-3">
+            <Comando rotulo="Abrir o menu. Na primeira vez, pede para entrar" codigo="saas" />
+            <Comando rotulo="Versão e ajuda" codigo="saas --version && saas --help" />
+            <Comando rotulo="Falar com outro endereço do Saastra" codigo={`SAAS_API_BASE=${BASE} saas`} />
+          </div>
+        </Bloco>
+        <Bloco titulo="O que dá para fazer" className="sm:col-span-2">
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            {FAZ.map(([t, d]) => (
+              <div key={t}>
+                <dt className="font-medium text-sm">{t}</dt>
+                <dd className="mt-0.5 text-[13px] text-muted-foreground">{d}</dd>
               </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+            ))}
+          </dl>
+        </Bloco>
+      </Grade>
 
-      {/* Instalação — abas por método */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Download className="size-4 text-violet-500" /> Instalação — escolha seu método
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="curl">
-            <div className="overflow-x-auto pb-2">
-              <TabsList className="flex-wrap">
-                {methods.map((m) => (
-                  <TabsTrigger key={m.id} value={m.id} className="gap-1.5">
-                    <m.icon className="size-3.5" /> {m.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
-
-            <TabsContent value="curl" className="space-y-3">
-              <Copyable label="macOS / Linux / WSL (uma linha)" code={`curl -fsSL ${BASE}/cli/install.sh | sh`} />
-              <Copyable label="Windows (PowerShell)" code={`irm ${BASE}/cli/install.ps1 | iex`} />
-              <p className="text-muted-foreground text-xs">
-                Instala o comando <code>saas</code> em ~/.local/bin (ou %LOCALAPPDATA%\\saas-cli).
-              </p>
-            </TabsContent>
-
-            <TabsContent value="npm" className="space-y-3">
-              <Copyable label="Global via npm" code={`npm install -g saas-manager-cli`} />
-              <Copyable label="Executar sem instalar (npx)" code={`npx saas-manager-cli`} />
-              <Copyable label="Do repositório (dev)" code={`cd cli && npm link   # cria o comando "saas"`} />
-            </TabsContent>
-
-            <TabsContent value="docker" className="space-y-3">
-              <Copyable
-                label="Rodar direto"
-                code={`docker run -it --rm \\
-  -v "$HOME/.config/saas-manager:/root/.config/saas-manager" \\
-  ghcr.io/estevam5s/saas-manager-cli`}
-              />
-              <Copyable
-                label="Build local"
-                code={`docker build -t saas-cli packaging/docker && docker run -it --rm saas-cli`}
-              />
-            </TabsContent>
-
-            <TabsContent value="brew" className="space-y-3">
-              <Copyable label="Homebrew (macOS / Linux)" code={`brew install estevam5s/tap/saas-manager`} />
-              <p className="text-muted-foreground text-xs">
-                Formula em <code>packaging/brew/saas-manager.rb</code>.
-              </p>
-            </TabsContent>
-
-            <TabsContent value="scoop" className="space-y-3">
-              <Copyable
-                label="Scoop (Windows)"
-                code={`scoop bucket add estevam5s https://github.com/estevam5s/scoop-bucket
-scoop install saas`}
-              />
-              <p className="text-muted-foreground text-xs">
-                Manifest em <code>packaging/scoop/saas.json</code>.
-              </p>
-            </TabsContent>
-
-            <TabsContent value="choco" className="space-y-3">
-              <Copyable label="Chocolatey (Windows, admin)" code={`choco install saas-manager`} />
-              <p className="text-muted-foreground text-xs">
-                Pacote em <code>packaging/choco/</code>.
-              </p>
-            </TabsContent>
-
-            <TabsContent value="winget" className="space-y-3">
-              <Copyable label="winget (Windows)" code={`winget install estevam5s.SaaSManager`} />
-              <p className="text-muted-foreground text-xs">
-                Manifest em <code>packaging/winget/</code>.
-              </p>
-            </TabsContent>
-
-            <TabsContent value="linux" className="space-y-3">
-              <Copyable
-                label="apt (Debian/Ubuntu) — via instalador"
-                code={`sudo apt-get install -y nodejs && curl -fsSL ${BASE}/cli/install.sh | sh`}
-              />
-              <Copyable label="snap" code={`sudo snap install saas-manager --classic`} />
-              <p className="text-muted-foreground text-xs">
-                snapcraft em <code>packaging/snap/snapcraft.yaml</code>.
-              </p>
-            </TabsContent>
-
-            <TabsContent value="yay" className="space-y-3">
-              <Copyable label="Arch Linux (yay / paru)" code={`yay -S saas-manager-cli`} />
-              <p className="text-muted-foreground text-xs">
-                PKGBUILD em <code>packaging/aur/PKGBUILD</code>.
-              </p>
-            </TabsContent>
-
-            <TabsContent value="api" className="space-y-3">
-              <Copyable
-                label="Baixar o binário/script diretamente"
-                code={`curl -fsSL ${BASE}/cli/saas.mjs -o saas.mjs && node saas.mjs`}
-              />
-              <Copyable label="Metadados (versão/links) via API" code={`curl -fsSL ${BASE}/cli/version.json`} />
-              <p className="text-muted-foreground text-xs">Ou use o botão “Baixar saas.mjs” no topo desta página.</p>
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Uso */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Terminal className="size-4 text-violet-500" /> Uso
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Copyable label="Abrir o menu (login na 1ª vez)" code={`saas`} />
-            <Copyable label="Apontar para outra API" code={`SAAS_API_BASE=${BASE} saas`} />
-            <Copyable label="Versão / ajuda" code={`saas --version   #  saas --help`} />
-          </CardContent>
-        </Card>
-
-        {/* Endpoints */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Code2 className="size-4 text-violet-500" /> API consumida
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground space-y-1 font-mono text-xs">
-            <p>
-              <span className="text-emerald-500">POST</span> /api/admin/login
-            </p>
-            <p>
-              <span className="text-sky-500">GET</span> /api/admin/overview — MRR/ARR/alertas
-            </p>
-            <p>
-              <span className="text-sky-500">GET</span> /api/admin/saas · /saas/:slug
-            </p>
-            <p>
-              <span className="text-sky-500">GET</span> /api/admin/saas/:slug/source?format=tree|file|zip
-            </p>
-            <p>
-              <span className="text-sky-500">GET</span> /api/admin/infra — VPS · Docker · Backups
-            </p>
-            <p>
-              <span className="text-amber-500">PATCH</span> /api/admin/saas/:slug — gestão
-            </p>
-            <p>
-              <span className="text-sky-500">GET</span> /api/admin/logs
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Preview do menu (blueprint) */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Prévia do menu (hub)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-4 font-mono text-[11px] leading-relaxed text-zinc-100">
-            {`  ███████╗ █████╗  █████╗ ███████╗   ███╗   ███╗ ██████╗  ██████╗
-  ██╔════╝██╔══██╗██╔══██╗██╔════╝   ████╗ ████║██╔════╝ ██╔════╝
-  ███████╗███████║███████║███████╗   ██╔████╔██║██║  ███╗██║
-  ╚════██║██╔══██║██╔══██║╚════██║   ██║╚██╔╝██║██║   ██║██║
-  ███████║██║  ██║██║  ██║███████║   ██║ ╚═╝ ██║╚██████╔╝╚██████╗
-  ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝   ╚═╝     ╚═╝ ╚═════╝  ╚═════╝
-`}
-            <span className="text-violet-400"> SaaS Manager CLI</span>
-            <span className="text-zinc-500"> · gerencie todo o seu ecossistema</span>
-            {`
-
-  +----------------------------------------------------------------+
-  | 👋 Olá, Desenvolvedor                                          |
-  +----------------------------------------------------------------+
-  |  `}
-            <span className="text-cyan-400">[1]</span>
-            {` 📊 Dashboard Global      (Métricas Consolidadas)      |
-  |  `}
-            <span className="text-cyan-400">[2]</span>
-            {` 📦 Meus Produtos         (SaaS, Repositórios & Código) |
-  |  `}
-            <span className="text-cyan-400">[3]</span>
-            {` ☁️  Infraestrutura        (VPS, Docker & Backups)      |
-  |  `}
-            <span className="text-cyan-400">[4]</span>
-            {` ⚙️  Configurações         (Tokens e Chaves API)        |
-  |  `}
-            <span className="text-red-400">[0]</span>
-            {` 🚪 Sair                                              |
-  +----------------------------------------------------------------+`}
-          </pre>
-        </CardContent>
-      </Card>
+      <Bloco titulo="Rotas que a CLI usa" nota="Todas pedem conta de administrador com o segundo fator em dia.">
+        <ul className="divide-y">
+          {ROTAS.map(([m, tom, r, d]) => (
+            <li key={m + r} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
+              <span className="w-16">
+                <Selo tom={tom}>{m}</Selo>
+              </span>
+              <code className="min-w-0 break-all font-mono text-[13px] sm:w-80">{r}</code>
+              <span className="text-muted-foreground max-sm:w-full">{d}</span>
+            </li>
+          ))}
+        </ul>
+      </Bloco>
     </div>
   );
 }

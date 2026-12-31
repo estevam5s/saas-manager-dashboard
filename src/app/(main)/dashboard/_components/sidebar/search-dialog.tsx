@@ -82,13 +82,18 @@ export function SearchDialog() {
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === "j" && (e.metaKey || e.ctrlKey)) {
+      if ((e.key === "j" || e.key === "k") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen((prev) => !prev);
       }
     };
+    const abrir = () => setOpen(true);
     document.addEventListener("keydown", down);
-    return () => document.removeEventListener("keydown", down);
+    window.addEventListener("abrir-busca", abrir);
+    return () => {
+      document.removeEventListener("keydown", down);
+      window.removeEventListener("abrir-busca", abrir);
+    };
   }, []);
 
   const handleOpenChange = (value: boolean) => {
@@ -142,12 +147,12 @@ export function SearchDialog() {
         <Search data-icon="inline-start" />
         Buscar
         <kbd className="inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-medium text-[10px]">
-          <span className="text-xs">⌘</span>J
+          <span className="text-xs">⌘</span>K
         </kbd>
       </Button>
       <CommandDialog open={open} onOpenChange={handleOpenChange}>
         <Command>
-          <CommandInput placeholder="Buscar painéis, usuários e mais..." value={query} onValueChange={setQuery} />
+          <CommandInput placeholder="Ir para uma tela" value={query} onValueChange={setQuery} />
           <CommandList>
             <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
             {query ? renderGroups(searchItems) : renderGroups(recommendations)}

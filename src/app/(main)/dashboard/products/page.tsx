@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 
 import { ProductsManager } from "./_components/products-manager";
 
+export const metadata = { title: "Produtos" };
+
 export default async function Page() {
   const supabase = await createClient();
   const [{ data }, plan] = await Promise.all([
@@ -11,7 +13,7 @@ export default async function Page() {
   ]);
 
   return (
-    <div className="@container/main flex flex-col gap-4 md:gap-6">
+    <div className="@container/main">
       <ProductsManager
         products={data ?? []}
         planName={plan.name}

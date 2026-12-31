@@ -1,5 +1,14 @@
 "use client";
+
 import { useEffect, useState } from "react";
+
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { Bloco, Topo, Vazio } from "@/components/bento";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const LOGOS = [
   { key: "logo_site_px", label: "Logo do site", hint: "Cabeçalho / navbar" },
@@ -21,62 +30,94 @@ export default function MarcaPage() {
   const [form, setForm] = useState<Record<string, any>>({});
   const [state, setState] = useState<"loading" | "ok" | "denied">("loading");
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState("");
 
   useEffect(() => {
     (async () => {
       const res = await fetch("/api/admin/brand", { cache: "no-store" });
-      if (!res.ok) { setState("denied"); return; }
+      if (!res.ok) {
+        setState("denied");
+        return;
+      }
       const json = await res.json();
-      setForm(json.settings || {}); setState("ok");
+      setForm(json.settings || {});
+      setState("ok");
     })();
   }, []);
 
   const save = async () => {
-    setSaving(true); setMsg("");
-    const res = await fetch("/api/admin/brand", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+    setSaving(true);
+    const res = await fetch("/api/admin/brand", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    }).catch(() => null);
     setSaving(false);
-    setMsg(res.ok ? "Salvo com sucesso ✓" : "Erro ao salvar");
+    if (res?.ok) toast.success("Marca atualizada.");
+    else toast.error("Não consegui salvar.");
   };
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
 
-  if (state === "loading") return <div className="p-6 text-muted-foreground">Carregando…</div>;
-  if (state === "denied") return <div className="p-6 text-muted-foreground">Acesso restrito ao administrador.</div>;
-
   return (
-    <div className="p-6 max-w-3xl">
-      <h1 className="text-2xl font-bold">Personalização da marca</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Ajuste os tamanhos das logos e as informações institucionais exibidas no site.</p>
-
-      <h2 className="mt-8 mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Tamanhos das logos (px)</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {LOGOS.map((l) => (
-          <label key={l.key} className="rounded-xl border bg-card p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">{l.label}</span>
-              <input type="number" min={8} max={512} value={form[l.key] ?? ""} onChange={(e) => set(l.key, e.target.value)}
-                className="w-20 rounded-lg border bg-background px-2 py-1 text-right text-sm" />
+    <div className="flex flex-col gap-3">
+      <Topo titulo="Marca" texto="Tamanho do logo em cada lugar e os dados da empresa que aparecem no site.">
+        {state === "ok" && (
+          <Button onClick={save} disabled={saving}>
+            {saving && <Loader2 className="size-4 animate-spin" />} Salvar alterações
+          </Button>
+        )}
+      </Topo>
+      {state !== "ok" ? (
+        <Bloco>
+          <Vazio>{state === "loading" ? "Lendo as configurações." : "Só o administrador abre esta tela."}</Vazio>
+        </Bloco>
+      ) : (
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          <Bloco titulo="Tamanho dos logos" nota="Em pixels, de 8 a 512">
+            <ul className="divide-y">
+              {LOGOS.map((l) => (
+                <li key={l.key} className="flex items-center gap-4 py-3">
+                  <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-muted">
+                    {/* biome-ignore lint/performance/noImgElement: prévia no tamanho digitado */}
+                    <img
+                      src="/logo.png"
+                      alt=""
+                      style={{ width: Math.min(56, Number(form[l.key]) || 24), height: "auto" }}
+                    />
+                  </span>
+                  <Label htmlFor={l.key} className="block min-w-0 flex-1">
+                    <span className="block text-sm">{l.label}</span>
+                    <span className="mt-0.5 block font-normal text-[13px] text-muted-foreground">{l.hint}</span>
+                  </Label>
+                  <Input
+                    id={l.key}
+                    type="number"
+                    min={8}
+                    max={512}
+                    value={form[l.key] ?? ""}
+                    onChange={(e) => set(l.key, e.target.value)}
+                    className="w-24 text-right font-mono"
+                  />
+                </li>
+              ))}
+            </ul>
+          </Bloco>
+          <Bloco titulo="Dados da empresa">
+            <div className="flex flex-col gap-4">
+              {INFO.map((i) => (
+                <div key={i.key} className="flex flex-col gap-1.5">
+                  <Label htmlFor={i.key}>{i.label}</Label>
+                  <Input
+                    id={i.key}
+                    placeholder={i.ph}
+                    value={form[i.key] ?? ""}
+                    onChange={(e) => set(i.key, e.target.value)}
+                  />
+                </div>
+              ))}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">{l.hint}</p>
-          </label>
-        ))}
-      </div>
-
-      <h2 className="mt-8 mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Informações institucionais</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {INFO.map((i) => (
-          <label key={i.key} className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-muted-foreground">{i.label}</span>
-            <input type="text" placeholder={i.ph} value={form[i.key] ?? ""} onChange={(e) => set(i.key, e.target.value)}
-              className="rounded-lg border bg-card px-3 py-2 text-sm" />
-          </label>
-        ))}
-      </div>
-
-      <div className="mt-8 flex items-center gap-3">
-        <button onClick={save} disabled={saving} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60">{saving ? "Salvando…" : "Salvar alterações"}</button>
-        {msg && <span className="text-sm text-muted-foreground">{msg}</span>}
-      </div>
+          </Bloco>
+        </div>
+      )}
     </div>
   );
 }

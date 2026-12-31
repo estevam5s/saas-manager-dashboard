@@ -46,7 +46,7 @@ export async function GET(req: Request) {
       yearly_price: Number(p.yearly_price) || 0,
       lifetime_price: Number(p.lifetime_price) || 0,
       clients: m?.clients ?? p.clients ?? 0,
-      mrr: m ? Number(m.mrr) || 0 : 0,
+      mrr: Number(m ? m.mrr : p.monthly_revenue) || 0,
       monthly_revenue: Number(p.monthly_revenue) || 0,
       monthly_cost: Number(p.monthly_cost) || 0,
       env_count: envByProduct.get(p.id) || 0,

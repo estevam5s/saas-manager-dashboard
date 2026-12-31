@@ -533,3 +533,12 @@ html.dark:has(.sxp-app) {
   --bt-tinta: var(--bt-cor);
   --bt-linha: var(--bt-cor);
 }
+
+/* Peças em blocos: linhas de gráfico sobem ao entrar */
+.bt-sobe {
+  animation: sxp-fade-up 700ms var(--sx-spring) backwards 160ms;
+}
+/* Todo cartão do painel no mesmo raio dos blocos */
+.sxp-app [data-slot="card"] {
+  border-radius: 26px;
+}

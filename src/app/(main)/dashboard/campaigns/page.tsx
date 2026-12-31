@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 import { CampaignsManager } from "./_components/campaigns-manager";
 
+export const metadata = { title: "Campanhas" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
@@ -19,7 +20,7 @@ export default async function Page() {
   ]);
 
   return (
-    <div className="@container/main flex flex-col gap-4 md:gap-6">
+    <div className="@container/main">
       <CampaignsManager products={products ?? []} campaigns={campaigns ?? []} utmTemplate={UTM_TEMPLATE} />
     </div>
   );

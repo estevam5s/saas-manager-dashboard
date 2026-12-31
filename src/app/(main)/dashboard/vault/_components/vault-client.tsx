@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Abas, Grade, Numero, Topo } from "@/components/bento";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -345,76 +346,48 @@ export function VaultClient({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">Cofre</h1>
-          <p className="mt-1 max-w-prose text-muted-foreground text-sm">
-            As chaves dos sistemas e da VPS. Cada valor é pedido ao servidor um por vez, some em {SEGUNDOS} segundos e
-            deixa registro.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={testarTodos} disabled={!!andamento}>
-            {andamento ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
-            {andamento ? `Testando ${andamento.n}/${andamento.de}` : "Testar todas as chaves"}
-          </Button>
-          <Button
-            onClick={() => {
-              setValorNovo("");
-              setEdicao({ produto: escolhido, chave: "", troca: false });
-            }}
-          >
-            <Plus className="size-4" /> Guardar chave
-          </Button>
-        </div>
-      </header>
+    <div className="flex flex-col gap-3">
+      <Topo
+        titulo="Cofre"
+        texto={`As chaves dos sistemas e da VPS. Cada valor é pedido ao servidor um por vez, some em ${SEGUNDOS} segundos e deixa registro.`}
+      >
+        <Button variant="outline" onClick={testarTodos} disabled={!!andamento}>
+          {andamento ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+          {andamento ? `Testando ${andamento.n}/${andamento.de}` : "Testar todas as chaves"}
+        </Button>
+        <Button
+          onClick={() => {
+            setValorNovo("");
+            setEdicao({ produto: escolhido, chave: "", troca: false });
+          }}
+        >
+          <Plus className="size-4" /> Guardar chave
+        </Button>
+      </Topo>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[22px] border bg-border lg:grid-cols-4">
-        {[
-          ["Sistemas com chaves", `${comChaves.length} de ${sistemas.length}`],
-          ["Chaves guardadas", String(totalChaves)],
-          ["Recusadas no teste", testados ? String(recusadas) : "teste ainda não feito"],
-          ["Itens de infraestrutura", String(infra.length)],
-        ].map(([k, v]) => (
-          <div key={k} className="bg-card p-5">
-            <dt className="text-[13px] text-muted-foreground">{k}</dt>
-            <dd
-              className={cn(
-                "mt-1.5 font-semibold tracking-tight",
-                /\d/.test(v) ? "font-mono text-2xl tabular-nums" : "text-[15px] text-muted-foreground",
-              )}
-            >
-              {v}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <Grade>
+        <Numero tom="cor" rotulo="Chaves guardadas" valor={totalChaves} nota="Cifradas no banco" />
+        <Numero rotulo="Sistemas com chaves" valor={comChaves.length} nota={`de ${sistemas.length} na carteira`} />
+        <Numero
+          tom={testados && recusadas ? "escuro" : "claro"}
+          rotulo="Recusadas no teste"
+          valor={testados ? recusadas : "sem teste"}
+          nota={testados ? "Troque no serviço e guarde a nova" : "Use Testar todas as chaves"}
+        />
+        <Numero rotulo="Itens da VPS e serviços" valor={infra.length} nota={`${categorias.length} categorias`} />
+      </Grade>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="Parte do cofre" className="inline-flex rounded-full border bg-card p-0.5">
-          {(
-            [
-              ["sistemas", "Sistemas"],
-              ["infra", "VPS e serviços"],
-              ["acessos", "Quem abriu"],
-            ] as const
-          ).map(([k, nome]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={aba === k}
-              onClick={() => setAba(k)}
-              className={cn(
-                "min-h-9 rounded-full px-4 font-medium text-[13px]",
-                aba === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {nome}
-            </button>
-          ))}
-        </div>
+        <Abas
+          rotulo="Parte do cofre"
+          valor={aba}
+          aoMudar={setAba}
+          opcoes={[
+            ["sistemas", "Sistemas", sistemas.length],
+            ["infra", "VPS e serviços", infra.length],
+            ["acessos", "Quem abriu", acessos.length],
+          ]}
+        />
         {aba !== "acessos" && (
           <div className="relative w-full sm:ml-auto sm:w-72">
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -433,7 +406,7 @@ export function VaultClient({
         <div className="grid items-start gap-4 lg:grid-cols-[17rem_1fr]">
           <nav
             aria-label="Sistemas"
-            className="rounded-[22px] border bg-card p-2 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
+            className="rounded-[26px] border bg-card p-2 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
           >
             <div className="flex gap-1 p-1 pb-2 text-[12px]">
               {(
@@ -491,7 +464,7 @@ export function VaultClient({
           </nav>
 
           {atual && (
-            <section aria-label={atual.nome} className="min-w-0 rounded-[22px] border bg-card p-5">
+            <section aria-label={atual.nome} className="min-w-0 rounded-[26px] border bg-card p-5">
               <header className="flex flex-wrap items-center gap-3">
                 <div className="mr-auto min-w-0">
                   <h2 className="font-semibold text-xl tracking-tight">{atual.nome}</h2>
@@ -668,7 +641,7 @@ export function VaultClient({
               <details
                 key={`${c}-${termo ? "busca" : "tudo"}`}
                 open={!!termo || i < 3}
-                className="group rounded-[22px] border bg-card"
+                className="group rounded-[26px] border bg-card"
               >
                 <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-5 font-medium">
                   <span className="flex-1">{c}</span>
@@ -695,7 +668,7 @@ export function VaultClient({
       )}
 
       {aba === "acessos" && (
-        <section className="rounded-[22px] border bg-card px-5">
+        <section className="rounded-[26px] border bg-card px-5">
           {acessos.length === 0 ? (
             <p className="py-10 text-center text-muted-foreground text-sm">
               Ninguém abriu nenhuma chave desde que o registro começou.

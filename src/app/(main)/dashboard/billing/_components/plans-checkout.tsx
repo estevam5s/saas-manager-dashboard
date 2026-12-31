@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 
-import { Check, Loader2, Star } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Abas, Selo, Topo } from "@/components/bento";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,7 +81,18 @@ export function PlansCheckout({
   const saving = (p: Plan) => Math.max(0, Number(p.monthly_price) * 12 - Number(p.yearly_price));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
+      <Topo titulo="Planos" texto="Sete dias de teste em qualquer plano pago. Cancele quando quiser.">
+        <Abas
+          rotulo="Cobrança"
+          valor={cycle}
+          aoMudar={setCycle}
+          opcoes={[
+            ["monthly", "Mensal"],
+            ["yearly", "Anual, 20% menos"],
+          ]}
+        />
+      </Topo>
       {subscription && (
         <Card>
           <CardHeader>
@@ -112,48 +124,26 @@ export function PlansCheckout({
         </Card>
       )}
 
-      <div className="space-y-1 text-center">
-        <h1 className="text-3xl tracking-tight">Escolha seu plano</h1>
-        <p className="text-muted-foreground text-sm">7 dias grátis · cancele quando quiser</p>
-      </div>
-
-      <div className="flex justify-center">
-        <div className="inline-flex rounded-full bg-muted p-1">
-          <button
-            type="button"
-            onClick={() => setCycle("monthly")}
-            className={`rounded-full px-4 py-1.5 font-medium text-sm ${cycle === "monthly" ? "bg-background shadow" : "text-muted-foreground"}`}
-          >
-            Mensal
-          </button>
-          <button
-            type="button"
-            onClick={() => setCycle("yearly")}
-            className={`rounded-full px-4 py-1.5 font-medium text-sm ${cycle === "yearly" ? "bg-background shadow" : "text-muted-foreground"}`}
-          >
-            Anual <span className="text-primary">−20%</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {plans.map((p) => {
           const isCurrent = p.slug === currentSlug;
           const isFree = p.billing_type === "free";
           return (
-            <Card key={p.slug} className={p.highlight ? "border-primary shadow-lg" : ""}>
+            <Card key={p.slug} className={p.highlight ? "ring-2 ring-[var(--bt-linha)]" : ""}>
               <CardHeader>
                 {p.highlight && (
-                  <Badge className="mb-2 w-fit">
-                    <Star className="size-3" /> Popular
-                  </Badge>
+                  <span className="mb-2">
+                    <Selo tom="bom">Recomendado</Selo>
+                  </span>
                 )}
                 <CardTitle>{p.name}</CardTitle>
                 <CardDescription>{p.description}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <div>
-                  <span className="font-semibold text-3xl tabular-nums">{isFree ? "Grátis" : brl(priceFor(p))}</span>
+                  <span className="font-semibold font-mono text-[28px] tracking-[-0.04em] tabular-nums">
+                    {isFree ? "Grátis" : brl(priceFor(p))}
+                  </span>
                   {!isFree && (
                     <span className="text-muted-foreground text-sm">{cycle === "yearly" ? "/ano" : "/mês"}</span>
                   )}

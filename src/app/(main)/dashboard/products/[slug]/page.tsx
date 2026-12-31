@@ -3,11 +3,13 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, CheckCircle2, Database, GitBranch, Users } from "lucide-react";
 import Stripe from "stripe";
 
+import { Bloco, Grade, Numero, Topo } from "@/components/bento";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { abrir } from "@/lib/cifra-cofre";
+import { dataBR, n0, n1 } from "@/lib/formatos";
 import { getSaasMetricsBySlug } from "@/lib/saas-metrics-server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -60,8 +62,8 @@ async function fetchStripeStats(slug: string): Promise<StripeStats | null> {
       const cust = sub.customer as Stripe.Customer;
       if (out.customers.length < 25) {
         out.customers.push({
-          email: (typeof cust === "object" && cust?.email) || sub.metadata?.user_id || "—",
-          plan: sub.metadata?.plan_slug || sub.items.data[0]?.price?.nickname || "—",
+          email: (typeof cust === "object" && cust?.email) || sub.metadata?.user_id || "sem dado",
+          plan: sub.metadata?.plan_slug || sub.items.data[0]?.price?.nickname || "sem dado",
           status: sub.status,
           since: new Date(sub.created * 1000).toLocaleDateString("pt-BR"),
         });
@@ -131,51 +133,83 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const usedPct = storage?.size ? Math.min(100, (Number(storage.size) / FREE_LIMIT) * 100) : 0;
 
   const url = product.vercel_url || (product.domain ? `https://${product.domain}` : null);
+  const portal = product.social?.portal ?? {};
   const features: string[] = Array.isArray(product.social?.features) ? product.social.features : [];
 
   return (
-    <div className="@container/main flex flex-col gap-4 md:gap-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button asChild variant="ghost" size="icon">
-            <Link href="/dashboard/products">
-              <ArrowLeft className="size-4" />
-            </Link>
+    <div className="@container/main flex flex-col gap-3">
+      <Topo titulo={product.name} texto={product.description}>
+        <Button asChild variant="outline">
+          <Link href="/dashboard/products">
+            <ArrowLeft className="size-4" /> Produtos
+          </Link>
+        </Button>
+        {url && (
+          <Button asChild>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              Abrir o site <ArrowUpRight className="size-4" />
+            </a>
           </Button>
-          <div>
-            <h1 className="text-2xl tracking-tight">{product.name}</h1>
-            <p className="text-muted-foreground text-sm">{product.description}</p>
-          </div>
-        </div>
-        <Badge variant={product.status === "ativo" ? "default" : "outline"}>{product.status}</Badge>
-      </div>
+        )}
+      </Topo>
 
-      {url && (
-        <Card className="overflow-hidden p-0">
-          <div className="bg-muted w-full overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`https://s.wordpress.com/mshots/v1/${encodeURIComponent(url)}?w=1280&h=800`}
-              alt={`Prévia de ${product.name}`}
-              loading="lazy"
-              className="block aspect-[16/10] w-full object-cover object-top"
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3">
-            <div className="text-muted-foreground text-xs">Pré-visualização do site</div>
+      <Grade>
+        <Numero
+          tom={portal.online === false ? "escuro" : "cor"}
+          rotulo="Agora"
+          valor={portal.online == null ? "sem medida" : portal.online ? "no ar" : "fora do ar"}
+          nota={portal.up30 != null ? `${n1(portal.up30)}% nos últimos 30 dias` : "Medido pelo Portal"}
+        />
+        <Numero
+          rotulo="Receita por mês"
+          valor={Number(product.monthly_revenue || 0)}
+          formato="brl"
+          nota={`${n0(product.clients || 0)} assinantes`}
+        />
+        <Bloco
+          titulo={product.domain || (url ? new URL(url).hostname : "Sem endereço")}
+          className="sm:col-span-2 lg:row-span-2"
+        >
+          {url ? (
             <a
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline"
+              aria-label={`Abrir ${product.name}`}
+              className="block overflow-hidden rounded-2xl border"
             >
-              {product.domain || new URL(url).hostname} <ArrowUpRight className="size-4" />
+              {/* biome-ignore lint/performance/noImgElement: captura já no tamanho certo */}
+              <img
+                src={
+                  product.social?.shot_url ||
+                  `https://s.wordpress.com/mshots/v1/${encodeURIComponent(url)}?w=1280&h=800`
+                }
+                alt={`Tela inicial de ${product.name}`}
+                loading="lazy"
+                className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 hover:scale-[1.02] motion-reduce:transform-none"
+              />
             </a>
-          </div>
-        </Card>
-      )}
+          ) : (
+            <p className="text-muted-foreground text-sm">Cadastre o endereço para ver a prévia.</p>
+          )}
+        </Bloco>
+        <Numero
+          rotulo="Resposta"
+          valor={portal.ms != null ? `${n0(portal.ms)} ms` : "sem medida"}
+          nota="Última verificação"
+        />
+        <Numero
+          rotulo="Auditoria"
+          valor={product.social?.security?.audited ? `nota ${product.social.security.grade}` : "falta"}
+          nota={
+            product.social?.security?.audited_at
+              ? `Feita em ${dataBR(product.social.security.audited_at)}`
+              : "Rode em Segurança, abaixo"
+          }
+        />
+      </Grade>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {/* Storage Supabase */}
         <Card>
           <CardHeader>
@@ -210,7 +244,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                       : `${product.supabase_ref}.supabase.co`
                   }
                 />
-                <Row label="Tier" value="Free · 500 MB" />
+                <Row label="Tier" value="Gratuito, 500 MB" />
                 <a
                   href={`https://supabase.com/dashboard/project/${product.supabase_ref}`}
                   target="_blank"
@@ -240,14 +274,17 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             <CardTitle className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="https://cdn.simpleicons.org/stripe/635BFF" alt="" className="size-5" />
-              Billing
+              Assinaturas
             </CardTitle>
             <CardDescription>Preços do produto</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
             <Row label="Mensal" value={brl(Number(product.monthly_price || 0))} />
             <Row label="Anual" value={brl(Number(product.yearly_price || 0))} />
-            <Row label="Vitalício" value={Number(product.lifetime_price) ? brl(Number(product.lifetime_price)) : "—"} />
+            <Row
+              label="Vitalício"
+              value={Number(product.lifetime_price) ? brl(Number(product.lifetime_price)) : "sem dado"}
+            />
             <div className="my-1 border-t" />
             {stripeStats && !stripeStats.error ? (
               <>
@@ -283,14 +320,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             <CardDescription>Domínio, repositório e deploy</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
-            <Row label="Categoria" value={product.category ?? "—"} />
-            <Row label="Domínio" value={product.domain ?? "—"} />
-            <Row
-              label="Renovação domínio"
-              value={
-                product.domain_renewal_date ? new Date(product.domain_renewal_date).toLocaleDateString("pt-BR") : "—"
-              }
-            />
+            <Row label="Categoria" value={product.category ?? "sem dado"} />
+            <Row label="Domínio" value={product.domain ?? "sem dado"} />
+            <Row label="Renovação domínio" value={dataBR(product.domain_renewal_date)} />
             {url && (
               <a
                 href={url}
@@ -330,9 +362,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="flex items-center gap-2 text-lg tracking-tight">Segurança & Vulnerabilidades</h2>
+            <h2 className="flex items-center gap-2 text-lg tracking-tight">Segurança</h2>
             <p className="text-muted-foreground text-sm">
-              Auditoria defensiva ao vivo (headers, TLS, exposições) deste SaaS.
+              Verificação feita de fora: endereço seguro, cabeçalhos, cookies e chaves expostas.
             </p>
           </div>
           <SecurityAuditButton slug={product.slug} audited={product.social?.security?.audited} />

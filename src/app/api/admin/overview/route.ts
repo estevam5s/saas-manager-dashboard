@@ -106,7 +106,7 @@ export async function GET(req: Request) {
         lucro: monthlyRevenue - monthlyCost,
         receitaTotal: receita,
         despesaTotal: despesa,
-        admins: (profiles ?? []).length,
+        admins: (profiles ?? []).filter((p: { role: string }) => p.role === "admin").length,
         churn: 0,
       },
       meta: { alvo: meta, atingido: monthlyRevenue, pct: Math.min(100, Math.round((monthlyRevenue / meta) * 100)) },

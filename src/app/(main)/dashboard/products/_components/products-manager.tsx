@@ -14,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   ScanSearch,
+  Search,
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
@@ -21,7 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
+import { Abas, Bloco, Faixas, Grade, Numero, Rosca, Selo, Topo } from "@/components/bento";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,6 +37,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { brl, dataBR, n0 } from "@/lib/formatos";
 import { FEATURE_MIN_RANK, rankOf } from "@/lib/plan-features";
 import { createClient } from "@/lib/supabase/client";
 
@@ -95,8 +97,6 @@ const EMPTY: Product = {
   monthly_cost: 0,
   social: {},
 };
-
-const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
 
 export function ProductsManager({
   products,
@@ -259,141 +259,250 @@ export function ProductsManager({
     router.refresh();
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Produtos SaaS</h2>
-          <p className="text-muted-foreground text-sm">
-            {products.length} produto(s) no ecossistema
-            {planName && (
-              <>
-                {" · "}
-                <span className="font-medium">Plano {planName}</span>
-                {saasLimit != null ? ` (${saasUsed ?? products.length}/${saasLimit})` : " · ilimitado"}
-              </>
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild title="Página pública para mostrar seus SaaS aos clientes">
-            <a href="/vitrine" target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="size-4" /> Vitrine pública
-            </a>
-          </Button>
-          <Button
-            variant="outline"
-            title="Copiar link público da vitrine"
-            onClick={() => {
-              const link = `${window.location.origin}/vitrine`;
-              navigator.clipboard.writeText(link).then(
-                () => toast.success("Link da vitrine copiado!", { description: link }),
-                () => toast.error("Não foi possível copiar"),
-              );
-            }}
-          >
-            <Copy className="size-4" /> Copiar link
-          </Button>
-          {canCsv ? (
-            <Button variant="outline" onClick={exportCsv} title="Exportar produtos em CSV">
-              <Download className="size-4" /> Exportar CSV
-            </Button>
-          ) : (
-            <Button variant="outline" asChild className="text-muted-foreground" title="Disponível no plano Essencial+">
-              <Link href="/dashboard/billing?upgrade=1">
-                <Lock className="size-4" /> Exportar CSV
-              </Link>
-            </Button>
-          )}
-          {isAdmin && (
-            <Button variant="outline" onClick={auditar} disabled={!!auditoria}>
-              <ScanSearch className={`size-4 ${auditoria ? "animate-pulse" : ""}`} />{" "}
-              {auditoria
-                ? `Auditando ${auditoria.feitos}/${auditoria.total}`
-                : pendentes.length
-                  ? `Auditar ${pendentes.length} ${pendentes.length === 1 ? "pendente" : "pendentes"}`
-                  : "Auditar todos"}
-            </Button>
-          )}
-          <Button variant="outline" onClick={refreshMetrics} disabled={refreshing}>
-            <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} /> Atualizar métricas
-          </Button>
-          <Button
-            onClick={openNew}
-            disabled={!canAddSaas}
-            title={!canAddSaas ? "Limite do plano atingido — faça upgrade" : undefined}
-          >
-            <Plus className="size-4" /> Novo produto
-          </Button>
-        </div>
-      </div>
+  const seg = (p: Product) =>
+    p.social?.security?.audited ? ((p.social.security.status as string) ?? "unknown") : "falta";
+  const conta = (k: string) => products.filter((p) => seg(p) === k).length;
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<"todos" | "atencao" | "falta">("todos");
+  const termo = busca.trim().toLowerCase();
+  const vistos = products.filter(
+    (p) =>
+      (!termo ||
+        `${p.name} ${p.category ?? ""} ${p.domain ?? ""} ${p.vercel_url ?? ""}`.toLowerCase().includes(termo)) &&
+      (filtro === "todos" || (filtro === "falta" ? seg(p) === "falta" : !["ok", "falta"].includes(seg(p)))),
+  );
+  const soma = (k: string) => products.reduce((t, p) => t + Number(p[k] || 0), 0);
+  const areas = [
+    ...products.reduce<Map<string, number>>(
+      (m, p) => m.set(p.category || "Outros", (m.get(p.category || "Outros") ?? 0) + 1),
+      new Map(),
+    ),
+  ]
+    .sort((a, b) => b[1] - a[1])
+    .map(([nome, valor]) => ({ nome, valor }));
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Produto</TableHead>
-              <TableHead>Categoria</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Segurança</TableHead>
-              <TableHead className="text-right">Clientes</TableHead>
-              <TableHead className="text-right">MRR</TableHead>
-              <TableHead>Renovação domínio</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {products.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell>
-                  <Link href={`/dashboard/products/${p.slug}`} className="font-medium hover:underline">
-                    {p.name}
-                  </Link>
-                  <div className="text-muted-foreground flex items-center gap-1 text-xs">
-                    {p.domain || p.vercel_url || p.slug}
-                    {p.vercel_url && (
-                      <a href={p.vercel_url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="size-3" />
-                      </a>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell className="text-muted-foreground">{p.category ?? "—"}</TableCell>
-                <TableCell>
-                  <Badge variant={p.status === "ativo" ? "default" : "outline"}>{p.status}</Badge>
-                </TableCell>
-                <TableCell>
-                  <SecurityBadge security={p.social?.security} />
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {new Intl.NumberFormat("pt-BR").format(p.clients || 0)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{brl(Number(p.monthly_revenue || 0))}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {p.domain_renewal_date ? new Date(p.domain_renewal_date).toLocaleDateString("pt-BR") : "—"}
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => openEdit(p)}>
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={() => remove(p)}>
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {products.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={8} className="text-muted-foreground text-center">
-                  Nenhum produto. Clique em “Novo produto”.
-                </TableCell>
-              </TableRow>
+  return (
+    <div className="flex flex-col gap-3">
+      <Topo
+        titulo="Produtos"
+        texto={
+          <>
+            {products.length} {products.length === 1 ? "sistema" : "sistemas"} na carteira
+            {planName &&
+              `, plano ${planName}${saasLimit != null ? ` (${saasUsed ?? products.length} de ${saasLimit})` : ", sem limite"}`}
+            .
+          </>
+        }
+      >
+        {isAdmin && (
+          <Button variant="outline" onClick={auditar} disabled={!!auditoria}>
+            <ScanSearch className={`size-4 ${auditoria ? "animate-pulse" : ""}`} />{" "}
+            {auditoria
+              ? `Auditando ${auditoria.feitos}/${auditoria.total}`
+              : pendentes.length
+                ? `Auditar ${pendentes.length} ${pendentes.length === 1 ? "pendente" : "pendentes"}`
+                : "Auditar todos"}
+          </Button>
+        )}
+        <Button variant="outline" onClick={refreshMetrics} disabled={refreshing}>
+          <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} /> Atualizar métricas
+        </Button>
+        <Button
+          onClick={openNew}
+          disabled={!canAddSaas}
+          title={!canAddSaas ? "O limite do plano foi atingido" : undefined}
+        >
+          <Plus className="size-4" /> Novo produto
+        </Button>
+      </Topo>
+
+      <Grade>
+        <Numero
+          rotulo="Receita por mês"
+          valor={soma("monthly_revenue")}
+          formato="brl"
+          tom="cor"
+          nota="Soma das assinaturas de cada sistema"
+        />
+        <Numero rotulo="Assinantes" valor={soma("clients")} nota="Quem paga hoje" />
+        <Bloco titulo="Segurança" nota="Última auditoria de cada um" className="lg:row-span-2">
+          <Rosca
+            centro="sistemas"
+            dados={[
+              { nome: "Seguros", valor: conta("ok"), cor: "var(--bt-cor)" },
+              { nome: "Com atenção", valor: conta("attention"), cor: "var(--bt-c4)" },
+              { nome: "Críticos", valor: conta("critical"), cor: "var(--destructive)" },
+              { nome: "Não abriram", valor: conta("unknown"), cor: "var(--bt-c5)" },
+              { nome: "Sem auditoria", valor: conta("falta"), cor: "var(--border)" },
+            ]}
+          />
+        </Bloco>
+        <Bloco titulo="Por área" className="lg:row-span-2">
+          <Faixas dados={areas} cor="var(--bt-cor2)" limite={7} />
+        </Bloco>
+        <Bloco
+          titulo="Vitrine pública"
+          nota="A página que mostra seus sistemas para quem chega de fora."
+          className="sm:col-span-2"
+        >
+          <div className="mt-auto flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <a href="/vitrine" target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="size-4" /> Abrir
+              </a>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                const link = `${window.location.origin}/vitrine`;
+                navigator.clipboard.writeText(link).then(
+                  () => toast.success("Link da vitrine copiado", { description: link }),
+                  () => toast.error("Não foi possível copiar"),
+                );
+              }}
+            >
+              <Copy className="size-4" /> Copiar link
+            </Button>
+            {canCsv ? (
+              <Button variant="outline" onClick={exportCsv}>
+                <Download className="size-4" /> Exportar CSV
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                asChild
+                className="text-muted-foreground"
+                title="Disponível a partir do plano Essencial"
+              >
+                <Link href="/dashboard/billing?upgrade=1">
+                  <Lock className="size-4" /> Exportar CSV
+                </Link>
+              </Button>
             )}
-          </TableBody>
-        </Table>
-      </div>
+          </div>
+        </Bloco>
+      </Grade>
+
+      <Bloco
+        titulo="Todos os produtos"
+        acao={
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Abas
+              rotulo="Filtrar por segurança"
+              valor={filtro}
+              aoMudar={setFiltro}
+              opcoes={[
+                ["todos", "Todos", products.length],
+                ["atencao", "Com problema", products.length - conta("ok") - conta("falta")],
+                ["falta", "Sem auditoria", conta("falta")],
+              ]}
+            />
+            <div className="relative w-full sm:w-56">
+              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar produto"
+                aria-label="Buscar produto"
+                className="pl-9"
+              />
+            </div>
+          </div>
+        }
+      >
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Produto</TableHead>
+                <TableHead>Área</TableHead>
+                <TableHead>Situação</TableHead>
+                <TableHead>Segurança</TableHead>
+                <TableHead className="text-right">Assinantes</TableHead>
+                <TableHead className="text-right">Por mês</TableHead>
+                <TableHead>Domínio renova em</TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only">Ações</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {vistos.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      {p.image_url ? (
+                        // biome-ignore lint/performance/noImgElement: ícone pequeno, já no tamanho certo
+                        <img
+                          src={p.image_url}
+                          alt=""
+                          className="size-9 shrink-0 rounded-xl border object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted font-medium text-sm">
+                          {p.name?.[0]}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <Link href={`/dashboard/products/${p.slug}`} className="font-medium hover:underline">
+                          {p.name}
+                        </Link>
+                        <div className="flex items-center gap-1 text-[13px] text-muted-foreground">
+                          <span className="max-w-64 truncate">
+                            {(p.domain || p.vercel_url || p.slug).replace(/^https?:\/\//, "")}
+                          </span>
+                          {p.vercel_url && (
+                            <a
+                              href={p.vercel_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Abrir ${p.name}`}
+                            >
+                              <ExternalLink className="size-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{p.category ?? "Outros"}</TableCell>
+                  <TableCell>
+                    <Selo tom={p.status === "ativo" ? "bom" : "neutro"}>{p.status}</Selo>
+                  </TableCell>
+                  <TableCell>
+                    <SecurityBadge security={p.social?.security} />
+                  </TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{n0(p.clients || 0)}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
+                    {brl(Number(p.monthly_revenue || 0))}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{dataBR(p.domain_renewal_date)}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button size="icon" variant="ghost" onClick={() => openEdit(p)} aria-label={`Editar ${p.name}`}>
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button size="icon" variant="ghost" onClick={() => remove(p)} aria-label={`Remover ${p.name}`}>
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {vistos.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
+                    {products.length
+                      ? "Nenhum produto com esse filtro."
+                      : "Nenhum produto ainda. Comece por Novo produto."}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </Bloco>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -524,9 +633,7 @@ export function ProductsManager({
 
             {/* ---- Vitrine pública (textos de marketing, separados dos dados internos) ---- */}
             <div className="bg-muted/40 mt-1 rounded-lg border p-3 sm:col-span-2">
-              <p className="mb-2 text-xs font-medium">
-                Vitrine pública (opcional — sobrescreve os textos internos na página de showcase)
-              </p>
+              <p className="mb-2 text-xs font-medium">Vitrine pública (opcional, vale no lugar dos textos internos)</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Tagline (chamada curta)" full>
                   <Input

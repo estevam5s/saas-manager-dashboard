@@ -63,7 +63,7 @@ export function ProfileForm({ profile }: { profile: Record<string, any> }) {
   }
 
   return (
-    <Card className="max-w-xl">
+    <Card>
       <CardHeader>
         <CardTitle>Meu perfil</CardTitle>
         <CardDescription>Edite suas informações de conta</CardDescription>

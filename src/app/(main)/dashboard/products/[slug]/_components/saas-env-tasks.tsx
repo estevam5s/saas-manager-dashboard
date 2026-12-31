@@ -133,7 +133,7 @@ export function SaasEnvTasks({ productId, slug }: { productId: string; slug: str
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* ===== Variáveis .env ===== */}
       <div>
         <h3 className="mb-1 text-sm font-semibold">Variáveis .env</h3>

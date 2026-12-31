@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
-import { ArrowLeft, Pin, PinOff } from "lucide-react";
+import { ArrowLeft, Pin, PinOff, Search } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
 import {
@@ -24,6 +24,7 @@ import { createClient } from "@/lib/supabase/client";
 import { sidebarItems } from "@/navigation/sidebar/sidebar-items";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
+import { EstadoMenu, useResumo } from "./estado-menu";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
 
@@ -107,6 +108,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   // Enquanto carrega o papel, não renderiza itens (evita "flash" de itens admin p/ cliente).
   const items = navItems ?? [];
+  const resumo = useResumo();
 
   return (
     <Sidebar {...props} variant={variant} collapsible="icon">
@@ -115,7 +117,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem className="flex items-center gap-1">
             <SidebarMenuButton asChild tooltip={APP_CONFIG.name}>
               <Link href="/dashboard/default">
-                <span className="flex aspect-square size-6 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-emerald-500 to-teal-700">
+                <span className="flex aspect-square size-6 shrink-0 items-center justify-center rounded-md bg-emerald-700">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/logo.png" alt={APP_CONFIG.name} className="size-4 object-contain" />
                 </span>
@@ -141,6 +143,25 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             )}
           </SidebarMenuItem>
           <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Buscar (Ctrl+K)"
+              onClick={() => window.dispatchEvent(new Event("abrir-busca"))}
+              className="border border-sidebar-border bg-background text-muted-foreground group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent"
+            >
+              <Search />
+              <span className="flex-1 truncate group-data-[collapsible=icon]:hidden">Ir para</span>
+              <kbd className="rounded border px-1.5 font-mono text-[11px] group-data-[collapsible=icon]:hidden">⌘K</kbd>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent>
+        <NavMain items={items} contagem={resumo?.contagem} />
+      </SidebarContent>
+      <SidebarFooter>
+        <EstadoMenu resumo={resumo} />
+        <SidebarMenu>
+          <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Voltar ao site">
               <Link prefetch={false} href="/">
                 <ArrowLeft />
@@ -149,11 +170,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <NavMain items={items} />
-      </SidebarContent>
-      <SidebarFooter>
         <NavUser user={rootUser} />
       </SidebarFooter>
     </Sidebar>

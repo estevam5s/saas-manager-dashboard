@@ -7,7 +7,7 @@ Roda na VPS, a cada 30 minutos. Só lê o Portal e o Trilho; só escreve em saas
 Sistema novo na categoria SaaS do Portal entra sozinho. Quem sai do Portal some da vitrine (status "arquivado"), nada é apagado.
 """
 import base64, json, os, re, subprocess, sys, unicodedata, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ENSAIO = "--ensaio" in sys.argv
@@ -51,6 +51,21 @@ def planos_de(conta, precos, nome):
         if c: d[c] = min(d.get(c, 9e12), int(p["valor"]) / 100)
         if p.get("teste"): d["teste"] = p["teste"]
     return sorted((d for d in por.values() if len(d) > 1), key=lambda d: (d.get("mensal", 9e9), d.get("vitalicio", 0)))
+
+
+def auditar(linhas, por_vez=3, validade=30):
+    """Audita quem nunca foi auditado e refaz quem passou de 30 dias, poucos por rodada."""
+    limite = (datetime.now(timezone.utc) - timedelta(days=validade)).isoformat()
+    em = lambda x: ((x["social"].get("security") or {}).get("audited") and x["social"]["security"].get("audited_at")) or ""
+    feitos = []
+    for x in sorted((x for x in linhas if x["vercel_url"] and em(x) < limite), key=em)[:por_vez]:
+        try: laudo = node("trilho", "auditar.cjs", ALVO=x["vercel_url"])
+        except (SystemExit, subprocess.TimeoutExpired, ValueError) as e: print("auditoria de", x["slug"], "falhou:", str(e)[-200:]); continue
+        # Relê antes de gravar: o painel pode ter mudado o cadastro nesse meio tempo.
+        social = (api("GET", f"/rest/v1/saas_products?slug=eq.{x['slug']}&select=social") or [{}])[0].get("social") or x["social"]
+        api("PATCH", f"/rest/v1/saas_products?slug=eq.{x['slug']}", {"social": {**social, "security": laudo}}, Prefer="return=minimal")
+        feitos.append(f"{x['slug']}:{laudo.get('grade')}")
+    return feitos
 
 
 def main():
@@ -101,7 +116,8 @@ def main():
             linha["social"]["imagens_v"] = v
     api("POST", "/rest/v1/saas_products?on_conflict=slug", linhas, Prefer="resolution=merge-duplicates,return=minimal")
     for k in fora: api("PATCH", f"/rest/v1/saas_products?slug=eq.{k}", {"status": "arquivado"}, Prefer="return=minimal")
-    print(agora[:16], len(linhas), "sistemas,", len(imagens), "imagens novas,", len(fora), "arquivados")
+    auditados = auditar(linhas)
+    print(agora[:16], len(linhas), "sistemas,", len(imagens), "imagens novas,", len(fora), "arquivados,", len(auditados), "auditados", " ".join(auditados))
 
 
 main()

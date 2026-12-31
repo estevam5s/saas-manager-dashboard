@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 
 import { CircleCheck, Download, ExternalLink, Lock, RefreshCw, Search, TriangleAlert } from "lucide-react";
 
+import { Abas, Bloco, Colunas, Grade, Numero, Topo } from "@/components/bento";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Copias } from "@/lib/copias";
-import { cn } from "@/lib/utils";
 
 const tamanho = (b: number) =>
   b >= 1024 ** 3
@@ -59,24 +59,18 @@ export function BackupsClient({ dados, erro, agora }: { dados: Copias | null; er
   const totalBancos = (bancos?.dias ?? []).reduce((t, d) => t + d.arquivos.reduce((a, b) => a + b.bytes, 0), 0);
 
   const topo = (
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="font-semibold text-2xl tracking-tight">Backups</h1>
-        <p className="mt-1 max-w-prose text-muted-foreground text-sm">
-          O que está copiado na VPS: o código de cada sistema, pronto para baixar, e os bancos de dados de cada noite.
-        </p>
-      </div>
+    <Topo titulo="Backups" texto="O código de cada sistema, pronto para baixar, e os bancos de dados de cada noite.">
       <Button variant="outline" onClick={() => router.refresh()}>
         <RefreshCw className="size-4" /> Atualizar
       </Button>
-    </header>
+    </Topo>
   );
 
   if (!dados)
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {topo}
-        <div role="alert" className="flex items-start gap-3 rounded-[22px] border bg-card p-5 text-sm">
+        <div role="alert" className="flex items-start gap-3 rounded-[26px] border bg-card p-5 text-sm">
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
           <div>
             <p className="font-medium">Não consegui ler as cópias</p>
@@ -87,83 +81,73 @@ export function BackupsClient({ dados, erro, agora }: { dados: Copias | null; er
     );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {topo}
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[22px] border bg-border lg:grid-cols-4">
-        {[
-          ["Sistemas com código copiado", String(dados.sistemas.length), tamanho(totalCodigo)],
-          [
-            "Bancos na última noite",
-            String(visto ? (bancos?.dias[0]?.arquivos.length ?? 0) : 0),
-            `${bancos?.dias.length ?? 0} noite(s) guardada(s)`,
-          ],
-          ["Espaço dos bancos", tamanho(totalBancos), bancos ? `Guardados por ${bancos.guarda_dias} dias` : ""],
-          [
-            "Última cópia dos bancos",
-            horas == null ? "sem dado" : horas < 1 ? "agora há pouco" : `há ${horas} h`,
-            bancos ? dia(bancos.dia) : "",
-          ],
-        ].map(([k, v, d]) => (
-          <div key={k} className="bg-card p-5">
-            <dt className="text-[13px] text-muted-foreground">{k}</dt>
-            <dd className="mt-1.5 font-mono font-semibold text-2xl tabular-nums tracking-tight">{v}</dd>
-            <dd className="mt-1 text-[13px] text-muted-foreground">{d}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {bancos && (
-        <section
-          className="flex items-start gap-3 rounded-[22px] border bg-card p-5 text-sm"
-          aria-label="Situação da última cópia"
+      <Grade>
+        <Numero
+          tom={velho || horas == null ? "escuro" : "cor"}
+          rotulo="Última cópia dos bancos"
+          valor={horas == null ? "sem dado" : horas < 1 ? "agora" : `há ${horas} h`}
+          nota={bancos ? dia(bancos.dia) : undefined}
+        />
+        <Numero rotulo="Sistemas com código" valor={dados.sistemas.length} nota={tamanho(totalCodigo)} />
+        <Bloco
+          titulo="Tamanho por noite"
+          nota={bancos ? `Guardadas por ${bancos.guarda_dias} dias` : undefined}
+          className="sm:col-span-2 lg:row-span-2"
         >
-          {bancos.ok && !velho ? (
-            <CircleCheck className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden />
-          ) : (
-            <TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
-          )}
-          <div className="space-y-1">
-            <p className="font-medium">
-              {velho
-                ? "A cópia dos bancos está atrasada: a última tem mais de 36 horas."
-                : bancos.ok
-                  ? "A última cópia terminou sem erro."
-                  : `A última cópia terminou com ${bancos.erros.length === 1 ? "um aviso" : `${bancos.erros.length} avisos`}.`}
-            </p>
-            {bancos.erros.map((e) => (
-              <p key={e} className="text-muted-foreground">
-                {ERRO_LEGIVEL(e)}
+          <Colunas
+            formato="mb"
+            dados={[...(bancos?.dias ?? [])].reverse().map((d) => ({
+              nome: dia(d.dia),
+              valor: d.arquivos.reduce((a, b) => a + b.bytes, 0) / 1024 ** 2,
+            }))}
+          />
+        </Bloco>
+        <Numero
+          rotulo="Bancos na última noite"
+          valor={bancos?.dias[0]?.arquivos.length ?? 0}
+          nota={`${bancos?.dias.length ?? 0} noites, ${tamanho(totalBancos)}`}
+        />
+        <Bloco titulo="Resultado da última cópia">
+          <div className="flex items-start gap-2 text-sm">
+            {bancos?.ok && !velho ? (
+              <CircleCheck className="mt-0.5 size-5 shrink-0 text-[color:var(--bt-tinta)]" aria-hidden />
+            ) : (
+              <TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+            )}
+            <div className="min-w-0 space-y-1">
+              <p className="font-medium">
+                {!bancos
+                  ? "Os bancos não foram lidos."
+                  : velho
+                    ? "Atrasada: a última tem mais de 36 horas."
+                    : bancos.ok
+                      ? "Terminou sem erro."
+                      : `Terminou com ${bancos.erros.length === 1 ? "um aviso" : `${bancos.erros.length} avisos`}.`}
               </p>
-            ))}
+              {bancos?.erros.map((e) => (
+                <p key={e} className="break-words text-[13px] text-muted-foreground">
+                  {ERRO_LEGIVEL(e)}
+                </p>
+              ))}
+            </div>
           </div>
-        </section>
-      )}
+        </Bloco>
+      </Grade>
 
-      <section className="rounded-[22px] border bg-card p-5">
+      <section className="rounded-[26px] border bg-card p-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <div role="tablist" aria-label="Tipo de cópia" className="inline-flex rounded-full border p-0.5">
-            {(
-              [
-                ["codigo", "Código dos sistemas"],
-                ["bancos", "Bancos de dados"],
-              ] as const
-            ).map(([k, nome]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={aba === k}
-                onClick={() => setAba(k)}
-                className={cn(
-                  "min-h-9 rounded-full px-4 font-medium text-[13px]",
-                  aba === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {nome}
-              </button>
-            ))}
-          </div>
+          <Abas
+            rotulo="Tipo de cópia"
+            valor={aba}
+            aoMudar={setAba}
+            opcoes={[
+              ["codigo", "Código dos sistemas", dados.sistemas.length],
+              ["bancos", "Bancos de dados", visto?.arquivos.length ?? 0],
+            ]}
+          />
           {aba === "codigo" ? (
             <div className="relative ml-auto w-full sm:w-72">
               <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Bloco, Faixas, Grade, Numero, Topo } from "@/components/bento";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -206,57 +207,52 @@ export function PortfolioClient({
     "grid size-9 place-items-center rounded-lg text-muted-foreground outline-hidden hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40";
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">Portfólio</h1>
-          <p className="mt-1 max-w-prose text-muted-foreground text-sm">
-            Os repositórios do GitHub que aparecem na sua página pública. O que você escrever aqui não é apagado pela
-            sincronização.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {usuario && (
-            <Button asChild variant="outline">
-              <a href={`/${usuario}/projetos`} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="size-4" /> Ver página pública
-              </a>
-            </Button>
-          )}
-          <Button variant="outline" onClick={sincronizar} disabled={!temToken || !!ocupado}>
-            <RefreshCw className={cn("size-4", ocupado === "sync" && "animate-spin")} />
-            {ocupado === "sync" ? "Lendo o GitHub" : "Sincronizar com o GitHub"}
+    <div className="flex flex-col gap-3">
+      <Topo
+        titulo="Portfólio"
+        texto="Os repositórios do GitHub que aparecem na sua página pública. O que você escrever aqui não é apagado pela sincronização."
+      >
+        {usuario && (
+          <Button asChild variant="outline">
+            <a href={`/${usuario}/projetos`} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="size-4" /> Ver página pública
+            </a>
           </Button>
-          <Button
-            onClick={() => {
-              setImportar("");
-              setForm(VAZIO);
-            }}
-          >
-            <Plus className="size-4" /> Adicionar
-          </Button>
-        </div>
-      </header>
+        )}
+        <Button variant="outline" onClick={sincronizar} disabled={!temToken || !!ocupado}>
+          <RefreshCw className={cn("size-4", ocupado === "sync" && "animate-spin")} />
+          {ocupado === "sync" ? "Lendo o GitHub" : "Sincronizar com o GitHub"}
+        </Button>
+        <Button
+          onClick={() => {
+            setImportar("");
+            setForm(VAZIO);
+          }}
+        >
+          <Plus className="size-4" /> Adicionar
+        </Button>
+      </Topo>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[22px] border bg-border lg:grid-cols-4">
-        {(
-          [
-            ["Na vitrine", n("ativo")],
-            ["Privados, só você vê", n("privado")],
-            ["Fora da vitrine", n("arquivado")],
-            ["Contas e organizações", contas.length],
-          ] as const
-        ).map(([k, v]) => (
-          <div key={k} className="bg-card p-5">
-            <dt className="text-[13px] text-muted-foreground">{k}</dt>
-            <dd className="mt-1.5 font-mono font-semibold text-2xl tabular-nums tracking-tight">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <Grade>
+        <Numero tom="cor" rotulo="Na vitrine" valor={n("ativo")} nota="Aparecem na página pública" />
+        <Numero rotulo="Privados" valor={n("privado")} nota="Só você vê" />
+        <Bloco titulo="Tecnologia principal" className="lg:row-span-2">
+          <Faixas dados={linguas.map(([nome, valor]) => ({ nome, valor }))} limite={7} cor="var(--bt-cor2)" />
+        </Bloco>
+        <Bloco titulo="Contas e organizações" className="lg:row-span-2">
+          <Faixas dados={contas.map(([nome, valor]) => ({ nome, valor }))} limite={7} />
+        </Bloco>
+        <Numero rotulo="Fora da vitrine" valor={n("arquivado")} nota="Arquivados ou apagados no GitHub" />
+        <Numero
+          rotulo="Estrelas"
+          valor={projetos.reduce((t, p) => t + (p.stars ?? 0), 0)}
+          nota="Somadas em todos os projetos"
+        />
+      </Grade>
 
       {(!temToken || token != null) && (
         <form
-          className="flex flex-wrap items-end gap-3 rounded-[22px] border bg-card p-5"
+          className="flex flex-wrap items-end gap-3 rounded-[26px] border bg-card p-5"
           onSubmit={(e) => {
             e.preventDefault();
             void fazer("token", async () => {
@@ -354,7 +350,7 @@ export function PortfolioClient({
 
       <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
         {lista.slice(0, quantos).map((p) => (
-          <li key={p.id} className="flex min-w-0 flex-col rounded-[22px] border bg-card p-5">
+          <li key={p.id} className="flex min-w-0 flex-col rounded-[26px] border bg-card p-5">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="flex items-center gap-1.5 truncate font-medium">
@@ -453,7 +449,7 @@ export function PortfolioClient({
         ))}
       </ul>
       {lista.length === 0 && (
-        <p className="rounded-[22px] border bg-card py-12 text-center text-muted-foreground text-sm">
+        <p className="rounded-[26px] border bg-card py-12 text-center text-muted-foreground text-sm">
           {projetos.length
             ? "Nenhum projeto com esses filtros."
             : "Nada aqui ainda. Sincronize com o GitHub para começar."}
