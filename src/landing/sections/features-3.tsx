@@ -17,17 +17,17 @@ const settings = {
   card_1: {
     title: "Analise funis",
     content: "Visualize a jornada do trial ao pagamento e descubra onde usuários deixam de avançar.",
-    image: "https://framerusercontent.com/images/3FWbibttHBsnge8Td2JRVbNo.svg",
+    image: "/ilustracoes/funil.svg",
   },
   card_2: {
     title: "Explore clientes",
     content: "Consulte histórico, plano, status de cobrança e atividade recente para agir com contexto.",
-    image: "https://framerusercontent.com/images/eaFbEnL3er77EwtTIiUEMgYTLnQ.svg",
+    image: "/ilustracoes/jornada.svg",
   },
   card_3: {
     title: "Segmente contas",
     content: "Compare clientes por plano, porte, canal, status e comportamento para priorizar ações de crescimento.",
-    image: "https://framerusercontent.com/images/82g4S0XdXlaUWPtoLMLmaJhP1yc.svg",
+    image: "/ilustracoes/segmentos.svg",
   },
 };
 

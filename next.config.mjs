@@ -3,7 +3,6 @@ const nextConfig = {
   reactCompiler: true,
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "framerusercontent.com" },
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "cdn.worldvectorlogo.com" },
       { protocol: "https", hostname: "cdn.simpleicons.org" },

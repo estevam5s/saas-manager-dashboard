@@ -19,13 +19,13 @@ const settings = {
     title: "Acompanhe o que importa",
     content:
       "Monitore MRR, clientes novos, contas ativas, status de cobrança, upgrades, trials e cancelamentos em tempo real.",
-    image: "https://framerusercontent.com/images/X87jAlbYbJ0hdTyTZ6QIMoQoOo.svg",
+    image: "/ilustracoes/metricas.svg",
   },
   card_2: {
     title: "Filtre com um clique",
     content:
       "Explore métricas por plano, segmento, período, status de assinatura e origem de aquisição para encontrar oportunidades rapidamente.",
-    image: "https://framerusercontent.com/images/A718dQKmWnJEhhnu0SJfCGxzDM.svg",
+    image: "/ilustracoes/filtros.svg",
   },
 };
 
